@@ -29,7 +29,7 @@ Use the deployed HTTPS origin instead of localhost in production. Google OAuth r
 
 ## Single-server deployment
 
-Use a small VPS or a platform such as Railway that supports a persistent volume. Mount that volume at `/data`, keep `DATABASE_PATH=/data/anime.sqlite`, and configure exactly one service replica. The container migrates the database before starting the single Next.js process.
+Use a small VPS or a platform such as Railway that supports persistent volumes. The image declares `/data` and `/backups` as volumes owned by UID/GID `1001`; mount persistent storage at both paths, keep `DATABASE_PATH=/data/anime.sqlite`, and configure exactly one service replica. The container migrates the database before starting the single Next.js process.
 
 Build the image without secrets or OAuth values:
 
@@ -96,9 +96,9 @@ Schedule it daily with cron or the platform scheduler, writing to a separately m
 
 ```sh
 pgrep -f '[s]cripts/backup.mjs' && { echo 'backup is running'; exit 1; }
-find /srv/anime-tracker/backups -maxdepth 1 -type f -name '.partial-*' -mmin +1440 -print
+sudo find /srv/anime-tracker/backups -maxdepth 1 -type f -name '.partial-*' -mmin +1440 -print
 # After reviewing exactly that output:
-find /srv/anime-tracker/backups -maxdepth 1 -type f -name '.partial-*' -mmin +1440 -delete
+sudo find /srv/anime-tracker/backups -maxdepth 1 -type f -name '.partial-*' -mmin +1440 -delete
 ```
 
 Example daily cron entry:
@@ -114,19 +114,23 @@ The primary supported restore drill is a VPS bind mount. Run every command below
 ```sh
 sudo docker stop anime-tracker
 backup=/srv/anime-tracker/backups/anime-CHOSEN.sqlite
-test -f "$backup"
+data=/srv/anime-tracker/data
 recovery=/srv/anime-tracker/data/recovery-$(date -u +%Y%m%dT%H%M%SZ)
-sudo install -d -m 0700 -o 1001 -g 1001 "$recovery"
-for file in \
-  /srv/anime-tracker/data/anime.sqlite \
-  /srv/anime-tracker/data/anime.sqlite-wal \
-  /srv/anime-tracker/data/anime.sqlite-shm; do
-  [ ! -e "$file" ] || sudo mv "$file" "$recovery/"
-done
-test ! -e /srv/anime-tracker/data/anime.sqlite
-test ! -e /srv/anime-tracker/data/anime.sqlite-wal
-test ! -e /srv/anime-tracker/data/anime.sqlite-shm
-sudo install -m 0600 -o 1001 -g 1001 "$backup" /srv/anime-tracker/data/anime.sqlite
+sudo sh -ceu '
+  backup=$1
+  data=$2
+  recovery=$3
+  test -f "$backup"
+  install -d -m 0700 -o 1001 -g 1001 "$recovery"
+  for suffix in "" -wal -shm; do
+    file=$data/anime.sqlite$suffix
+    [ ! -e "$file" ] || mv "$file" "$recovery/"
+  done
+  test ! -e "$data/anime.sqlite"
+  test ! -e "$data/anime.sqlite-wal"
+  test ! -e "$data/anime.sqlite-shm"
+  install -m 0600 -o 1001 -g 1001 "$backup" "$data/anime.sqlite"
+' sh "$backup" "$data" "$recovery"
 sudo docker run --rm --user 1001:1001 \
   -e DATABASE_PATH=/data/anime.sqlite \
   -v /srv/anime-tracker/data:/data \

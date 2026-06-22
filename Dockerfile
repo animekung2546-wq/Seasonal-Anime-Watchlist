@@ -15,8 +15,8 @@ ENV NODE_ENV=production \
 WORKDIR /app
 RUN groupadd --system --gid 1001 nextjs \
     && useradd --system --uid 1001 --gid nextjs nextjs \
-    && mkdir -p /data \
-    && chown nextjs:nextjs /data
+    && mkdir -p /data /backups \
+    && chown nextjs:nextjs /data /backups
 
 COPY --from=build --chown=nextjs:nextjs /app/.next ./.next
 COPY --from=build --chown=nextjs:nextjs /app/public ./public
@@ -28,6 +28,6 @@ COPY --from=build --chown=nextjs:nextjs /app/lib ./lib
 
 USER nextjs
 EXPOSE 3000
-VOLUME ["/data"]
+VOLUME ["/data", "/backups"]
 
 CMD ["sh", "-c", "npm run db:migrate && exec node node_modules/next/dist/bin/next start"]
