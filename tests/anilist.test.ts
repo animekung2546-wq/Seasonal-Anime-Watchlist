@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { searchAnime } from "../lib/anilist";
+import { getAnimeById, searchAnime } from "../lib/anilist";
 
 const validMedia = {
   id: 154587,
@@ -83,6 +83,22 @@ test("maps optional AniList media fields to null", async () => {
     format: null,
     airingStatus: null,
   });
+});
+
+test("fetches one authoritative anime snapshot by AniList ID", async () => {
+  const calls: Array<RequestInit | undefined> = [];
+  const fakeFetch = async (_input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push(init);
+    return jsonResponse({ data: { Media: validMedia } });
+  };
+  const anime = await getAnimeById(154587, fakeFetch as typeof fetch);
+  assert.equal(anime.anilistId, 154587);
+  const body = JSON.parse(String(calls[0]?.body)) as {
+    query: string;
+    variables: { id: number };
+  };
+  assert.deepEqual(body.variables, { id: 154587 });
+  assert.match(body.query, /Media\(id:\s*\$id/);
 });
 
 test("sends one POST request with JSON variables and an 8-second timeout signal", async () => {

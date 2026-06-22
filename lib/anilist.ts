@@ -56,6 +56,18 @@ const query = `query($search: String, $season: MediaSeason, $seasonYear: Int) {
     }
   }
 }`;
+const detailQuery = `query($id: Int!) {
+  Media(id: $id, type: ANIME) {
+    id
+    title { romaji english native }
+    coverImage { large }
+    episodes
+    season
+    seasonYear
+    format
+    status
+  }
+}`;
 
 function isNullableString(value: unknown): value is string | null {
   return value === null || typeof value === "string";
@@ -109,6 +121,21 @@ function parseResponse(value: unknown): AniListResponse | null {
     : null;
 }
 
+function toSnapshot(item: AniListMedia): AnimeSnapshot {
+  return {
+    anilistId: item.id,
+    titleRomaji: item.title.romaji,
+    titleEnglish: item.title.english,
+    titleNative: item.title.native,
+    coverImageUrl: item.coverImage?.large ?? null,
+    totalEpisodes: item.episodes,
+    season: item.season,
+    seasonYear: item.seasonYear,
+    format: item.format,
+    airingStatus: item.status,
+  };
+}
+
 export async function searchAnime(
   variables: SearchVariables,
   fetcher: typeof fetch = fetch,
@@ -129,18 +156,35 @@ export async function searchAnime(
     const body = parseResponse(await response.json());
     if (body === null) throw new Error(unavailable);
 
-    return body.data.Page.media.map((item) => ({
-      anilistId: item.id,
-      titleRomaji: item.title.romaji,
-      titleEnglish: item.title.english,
-      titleNative: item.title.native,
-      coverImageUrl: item.coverImage?.large ?? null,
-      totalEpisodes: item.episodes,
-      season: item.season,
-      seasonYear: item.seasonYear,
-      format: item.format,
-      airingStatus: item.status,
-    }));
+    return body.data.Page.media.map(toSnapshot);
+  } catch {
+    throw new Error(unavailable);
+  }
+}
+
+export async function getAnimeById(
+  anilistId: number,
+  fetcher: typeof fetch = fetch,
+): Promise<AnimeSnapshot> {
+  try {
+    if (!Number.isSafeInteger(anilistId) || anilistId <= 0) throw new Error(unavailable);
+    const response = await fetcher(endpoint, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify({ query: detailQuery, variables: { id: anilistId } }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error(unavailable);
+    const body: unknown = await response.json();
+    if (typeof body !== "object" || body === null || "errors" in body) throw new Error(unavailable);
+    const data = (body as Record<string, unknown>).data;
+    if (typeof data !== "object" || data === null) throw new Error(unavailable);
+    const media = (data as Record<string, unknown>).Media;
+    if (!isMedia(media) || media.id !== anilistId) throw new Error(unavailable);
+    return toSnapshot(media);
   } catch {
     throw new Error(unavailable);
   }
