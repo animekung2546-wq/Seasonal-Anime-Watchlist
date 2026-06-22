@@ -28,3 +28,12 @@ test("profile page gates explicit Google linking and never renders tokens", () =
   assert.match(button, /linkGoogleAccount\(\)/);
   assert.doesNotMatch(page, /(?:accessToken|refreshToken|idToken)/);
 });
+
+test("profile renders a sanitized Google callback alert with a clean recovery link", () => {
+  const page = read("../app/(app)/profile/page.tsx");
+  assert.match(page, /searchParams: Promise/);
+  assert.match(page, /hasGoogleLinkError\(await searchParams\)/);
+  assert.match(page, /เชื่อมบัญชี Google ไม่สำเร็จ/);
+  assert.match(page, /href="\/profile"/);
+  assert.doesNotMatch(page, /\{[^}]*authError[^}]*\}/);
+});

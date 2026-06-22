@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { formatRatingAggregate, shouldSuggestCompleted } from "../lib/anime-detail";
-import { canLinkGoogle, validateProfileInput } from "../lib/profile";
+import { canLinkGoogle, hasGoogleLinkError, validateProfileInput } from "../lib/profile";
 
 test("aggregate copy distinguishes no ratings and rounds only presentation", () => {
   assert.equal(formatRatingAggregate({ average: null, count: 0 }), "ยังไม่มีคะแนนจากผู้ชม");
@@ -30,4 +30,13 @@ test("Google link is gated by credentials and an existing provider account", () 
   assert.equal(canLinkGoogle(false, ["credential"]), false);
   assert.equal(canLinkGoogle(true, ["credential"]), true);
   assert.equal(canLinkGoogle(true, ["credential", "google"]), false);
+});
+
+test("Google callback error accepts only the exact scalar flag", () => {
+  assert.equal(hasGoogleLinkError(undefined), false);
+  assert.equal(hasGoogleLinkError({}), false);
+  assert.equal(hasGoogleLinkError({ authError: "google-link" }), true);
+  assert.equal(hasGoogleLinkError({ authError: ["google-link"] }), false);
+  assert.equal(hasGoogleLinkError({ authError: "provider-secret" }), false);
+  assert.equal(hasGoogleLinkError({ authError: ["google-link", "raw"] }), false);
 });

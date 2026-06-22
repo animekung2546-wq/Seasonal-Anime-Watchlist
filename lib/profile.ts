@@ -14,3 +14,9 @@ export function validateProfileInput(nameInput: string, imageInput: string) {
 export function canLinkGoogle(enabled: boolean, providerIds: readonly string[]): boolean {
   return enabled && !providerIds.includes("google");
 }
+
+type ProfileSearchParams = Record<string, string | string[] | undefined>;
+
+export function hasGoogleLinkError(searchParams: ProfileSearchParams | undefined): boolean {
+  return searchParams?.authError === "google-link";
+}
