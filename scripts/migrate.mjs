@@ -97,6 +97,9 @@ try {
 
       CREATE INDEX IF NOT EXISTS user_anime_user_status
         ON user_anime(user_id, status);
+
+      CREATE INDEX IF NOT EXISTS user_anime_anime_ratings
+        ON user_anime(anime_id) WHERE score IS NOT NULL;
     `);
   })();
 } finally {

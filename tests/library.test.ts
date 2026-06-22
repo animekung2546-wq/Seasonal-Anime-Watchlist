@@ -113,10 +113,36 @@ test("all private reads and mutations deny another user", () => {
     assert.equal(getAnimeDetail(f.database, "user-b", item.animeId), null);
     assert.deepEqual(listWatching(f.database, "user-b"), []);
     assert.deepEqual(listLibrary(f.database, "user-b"), []);
+    const original = getAnimeDetail(f.database, "user-a", item.animeId);
+    assert.ok(original);
+    const assertOwnerUnchanged = () => {
+      const current = getAnimeDetail(f.database, "user-a", item.animeId);
+      assert.ok(current);
+      assert.deepEqual(
+        {
+          status: current.status,
+          currentEpisode: current.currentEpisode,
+          score: current.score,
+          privateNote: current.privateNote,
+          updatedAt: current.updatedAt,
+        },
+        {
+          status: original.status,
+          currentEpisode: original.currentEpisode,
+          score: original.score,
+          privateNote: original.privateNote,
+          updatedAt: original.updatedAt,
+        },
+      );
+    };
     assert.throws(() => updateProgress(f.database, "user-b", item.id, 3), /Not found/);
+    assertOwnerUnchanged();
     assert.throws(() => updateStatus(f.database, "user-b", item.id, "WATCHING"), /Not found/);
+    assertOwnerUnchanged();
     assert.throws(() => updateScore(f.database, "user-b", item.id, 8), /Not found/);
+    assertOwnerUnchanged();
     assert.throws(() => updatePrivateNote(f.database, "user-b", item.id, "private"), /Not found/);
+    assertOwnerUnchanged();
   } finally {
     f.close();
   }
@@ -162,6 +188,10 @@ test("aggregate exposes only average and count and ignores null scores", () => {
     updateScore(f.database, "user-a", a.id, 10);
     updateScore(f.database, "user-b", b.id, 8);
     assert.deepEqual(getRatingAggregate(f.database, a.animeId), { average: 9, count: 2 });
+    const plan = f.database.prepare(`EXPLAIN QUERY PLAN
+      SELECT AVG(score), COUNT(score) FROM user_anime
+      WHERE anime_id = ? AND score IS NOT NULL`).all(a.animeId) as { detail: string }[];
+    assert.ok(plan.some(({ detail }) => detail.includes("user_anime_anime_ratings")));
   } finally {
     f.close();
   }

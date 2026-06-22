@@ -37,18 +37,6 @@ function isStatus(value: string): value is WatchStatus {
   return (statuses as readonly string[]).includes(value);
 }
 
-function mutationResult(
-  database: Database.Database,
-  userId: string,
-  userAnimeId: string,
-): MutationResult {
-  const row = database
-    .prepare("SELECT anime_id AS animeId FROM user_anime WHERE id = ? AND user_id = ?")
-    .get(userAnimeId, userId) as MutationResult | undefined;
-  if (!row) throw new Error("Not found");
-  return row;
-}
-
 export function addAnime(
   database: Database.Database,
   userId: string,
@@ -152,9 +140,10 @@ export function updateProgress(
     if (!owned) throw new Error("Not found");
     validateProgress(episode, owned.totalEpisodes);
     const result = database.prepare(`UPDATE user_anime SET current_episode = ?, updated_at = ?
-      WHERE id = ? AND user_id = ?`).run(episode, Date.now(), userAnimeId, userId);
-    if (result.changes !== 1) throw new Error("Not found");
-    return { animeId: owned.animeId };
+      WHERE id = ? AND user_id = ? RETURNING anime_id AS animeId`)
+      .get(episode, Date.now(), userAnimeId, userId) as MutationResult | undefined;
+    if (!result) throw new Error("Not found");
+    return result;
   }).immediate();
 }
 
@@ -166,9 +155,10 @@ export function updateStatus(
 ): MutationResult {
   if (!isStatus(status)) throw new Error("Invalid status");
   const result = database.prepare(`UPDATE user_anime SET status = ?, updated_at = ?
-    WHERE id = ? AND user_id = ?`).run(status, Date.now(), userAnimeId, userId);
-  if (result.changes !== 1) throw new Error("Not found");
-  return mutationResult(database, userId, userAnimeId);
+    WHERE id = ? AND user_id = ? RETURNING anime_id AS animeId`)
+    .get(status, Date.now(), userAnimeId, userId) as MutationResult | undefined;
+  if (!result) throw new Error("Not found");
+  return result;
 }
 
 export function updateScore(
@@ -179,9 +169,10 @@ export function updateScore(
 ): MutationResult {
   validateScore(score);
   const result = database.prepare(`UPDATE user_anime SET score = ?, updated_at = ?
-    WHERE id = ? AND user_id = ?`).run(score, Date.now(), userAnimeId, userId);
-  if (result.changes !== 1) throw new Error("Not found");
-  return mutationResult(database, userId, userAnimeId);
+    WHERE id = ? AND user_id = ? RETURNING anime_id AS animeId`)
+    .get(score, Date.now(), userAnimeId, userId) as MutationResult | undefined;
+  if (!result) throw new Error("Not found");
+  return result;
 }
 
 export function updatePrivateNote(
@@ -194,9 +185,10 @@ export function updatePrivateNote(
     throw new Error("Private note cannot exceed 10,000 characters");
   }
   const result = database.prepare(`UPDATE user_anime SET private_note = ?, updated_at = ?
-    WHERE id = ? AND user_id = ?`).run(note, Date.now(), userAnimeId, userId);
-  if (result.changes !== 1) throw new Error("Not found");
-  return mutationResult(database, userId, userAnimeId);
+    WHERE id = ? AND user_id = ? RETURNING anime_id AS animeId`)
+    .get(note, Date.now(), userAnimeId, userId) as MutationResult | undefined;
+  if (!result) throw new Error("Not found");
+  return result;
 }
 
 export function getRatingAggregate(
@@ -204,7 +196,7 @@ export function getRatingAggregate(
   animeId: string,
 ): { average: number | null; count: number } {
   const row = database.prepare(`SELECT AVG(score) AS average, COUNT(score) AS count
-    FROM user_anime WHERE anime_id = ?`).get(animeId) as {
+    FROM user_anime WHERE anime_id = ? AND score IS NOT NULL`).get(animeId) as {
     average: number | null;
     count: number;
   };

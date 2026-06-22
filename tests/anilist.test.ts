@@ -101,6 +101,37 @@ test("fetches one authoritative anime snapshot by AniList ID", async () => {
   assert.match(body.query, /Media\(id:\s*\$id/);
 });
 
+test("detail lookup rejects mismatched and malformed AniList media", async () => {
+  const bodies: unknown[] = [
+    { data: { Media: { ...validMedia, id: 1 } } },
+    { data: { Media: { ...validMedia, title: null } } },
+    { data: { Media: null } },
+    { errors: [{ message: "private resolver detail" }] },
+  ];
+  for (const body of bodies) {
+    const fakeFetch = async () => jsonResponse(body);
+    await assert.rejects(
+      getAnimeById(154587, fakeFetch as typeof fetch),
+      new Error("AniList unavailable"),
+    );
+  }
+});
+
+test("detail lookup rejects invalid requested IDs without fetching", async () => {
+  let calls = 0;
+  const fakeFetch = async () => {
+    calls += 1;
+    return jsonResponse({ data: { Media: validMedia } });
+  };
+  for (const id of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    await assert.rejects(
+      getAnimeById(id, fakeFetch as typeof fetch),
+      new Error("AniList unavailable"),
+    );
+  }
+  assert.equal(calls, 0);
+});
+
 test("sends one POST request with JSON variables and an 8-second timeout signal", async () => {
   const calls: Array<{ input: RequestInfo | URL; init?: RequestInit }> = [];
   const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit) => {

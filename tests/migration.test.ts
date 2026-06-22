@@ -34,6 +34,11 @@ test("migration creates anime and user_anime constraints", () => {
       .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = ?")
       .get("user_anime_user_status") as { name: string } | undefined;
     assert.equal(index?.name, "user_anime_user_status");
+    const ratingIndex = db
+      .prepare("SELECT name, sql FROM sqlite_master WHERE type = 'index' AND name = ?")
+      .get("user_anime_anime_ratings") as { name: string; sql: string } | undefined;
+    assert.equal(ratingIndex?.name, "user_anime_anime_ratings");
+    assert.match(ratingIndex?.sql ?? "", /ON user_anime\s*\(anime_id\)\s*WHERE score IS NOT NULL/i);
 
     db.prepare(`INSERT INTO anime
       (id, anilist_id, title_romaji, synced_at)
