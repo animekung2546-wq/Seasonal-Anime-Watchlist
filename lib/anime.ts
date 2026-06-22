@@ -13,7 +13,12 @@ const progressError =
 const scoreError = "Score must be null or an integer from 1 to 10";
 
 export function validateProgress(value: number, total: number | null): void {
-  if (!Number.isInteger(value) || value < 0 || (total !== null && value > total)) {
+  if (
+    !Number.isSafeInteger(value) ||
+    value < 0 ||
+    (total !== null &&
+      (!Number.isSafeInteger(total) || total < 0 || value > total))
+  ) {
     throw new Error(progressError);
   }
 }
@@ -31,6 +36,7 @@ export function ratingSummary(scores: readonly (number | null)[]): {
   average: number | null;
   count: number;
 } {
+  scores.forEach(validateScore);
   const rated = scores.filter((score): score is number => score !== null);
   const count = rated.length;
 

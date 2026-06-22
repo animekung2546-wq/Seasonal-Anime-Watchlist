@@ -51,6 +51,23 @@ test("validateProgress rejects fractional progress", () => {
   );
 });
 
+test("validateProgress rejects non-finite progress", () => {
+  const error = new Error(
+    "Episode progress must be a non-negative integer within the total",
+  );
+  assert.throws(() => validateProgress(Number.NaN, 12), error);
+  assert.throws(() => validateProgress(Number.POSITIVE_INFINITY, 12), error);
+});
+
+test("validateProgress rejects malformed episode totals", () => {
+  const error = new Error(
+    "Episode progress must be a non-negative integer within the total",
+  );
+  for (const total of [Number.NaN, Number.POSITIVE_INFINITY, -1, 12.5]) {
+    assert.throws(() => validateProgress(0, total), error);
+  }
+});
+
 test("validateScore accepts null and integer scores from one through ten", () => {
   assert.doesNotThrow(() => validateScore(null));
   for (let score = 1; score <= 10; score += 1) {
@@ -79,4 +96,11 @@ test("ratingSummary does not round the arithmetic mean", () => {
     average: 26 / 3,
     count: 3,
   });
+});
+
+test("ratingSummary rejects malformed non-null scores with a stable error", () => {
+  const error = new Error("Score must be null or an integer from 1 to 10");
+  for (const score of [Number.NaN, Number.POSITIVE_INFINITY, 0, 11]) {
+    assert.throws(() => ratingSummary([10, score, null]), error);
+  }
 });
