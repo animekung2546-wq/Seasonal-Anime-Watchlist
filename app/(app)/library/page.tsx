@@ -13,7 +13,7 @@ const statusLabels: Record<string, string> = { PLANNING: "วางแผนด�
 export default async function LibraryPage({ searchParams }: { searchParams: Promise<RawQuery> }) {
   const user = await requireUser();
   const parsed = parseLibraryQuery(await searchParams);
-  if (!parsed.ok) return <div className="catalog-shell"><header className="catalog-heading"><p className="eyebrow">LIBRARY / ERROR</p><h1>คลังของคุณ</h1></header><p className="catalog-alert" role="alert">{parsed.message}</p></div>;
+  if (!parsed.ok) return <div className="catalog-shell"><header className="catalog-heading"><p className="eyebrow">LIBRARY / ERROR</p><h1>คลังของคุณ</h1></header><p className="catalog-alert" role="alert">{parsed.message}</p><Link className="detail-link" href="/library">ล้างตัวกรองและกลับไปคลัง <span aria-hidden="true">→</span></Link></div>;
   const anime = listLibrary(db, user.id, parsed.value);
   const filtered = Object.keys(parsed.value).length > 0;
 

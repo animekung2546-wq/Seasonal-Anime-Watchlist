@@ -24,3 +24,11 @@ test("discover additions expose action pending and result states", () => {
   assert.match(source, /aria-live="polite"/);
   assert.match(source, /disabled=\{pending \|\| state\.kind === "success"\}/);
 });
+
+test("invalid catalog filters retain a visible correction path", () => {
+  for (const file of [files.discover, files.library]) {
+    const source = readFileSync(file, "utf8");
+    assert.match(source, /parsed\.message/);
+    assert.match(source, /href="\/(discover|library)"/);
+  }
+});

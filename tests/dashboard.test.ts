@@ -60,10 +60,16 @@ test("allowedCoverUrl accepts only AniList HTTPS anime cover paths", () => {
     allowedCoverUrl("https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx154587.jpg"),
     "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx154587.jpg",
   );
+  assert.equal(
+    allowedCoverUrl("https://s4.anilist.co/images/example.jpg"),
+    "https://s4.anilist.co/images/example.jpg",
+  );
   for (const url of [
     "http://s4.anilist.co/file/anilistcdn/media/anime/cover/large/example.jpg",
     "https://s4.anilist.co/file/anilistcdn/user/avatar/example.png",
     "https://img.example/anime.jpg",
+    "https://s4.anilist.co:444/file/anilistcdn/media/anime/cover/large/example.jpg",
+    "https://s4.anilist.co/imagesevil/example.jpg",
     "not-a-url",
   ]) {
     assert.equal(allowedCoverUrl(url), null);

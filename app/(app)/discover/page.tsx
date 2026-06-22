@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 import { AddAnimeButton } from "@/app/components/add-anime-button";
 import { DiscoverForm } from "@/app/components/discover-form";
@@ -11,7 +12,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
   await requireUser();
   const parsed = parseDiscoverQuery(await searchParams);
   if (!parsed.ok) {
-    return <div className="catalog-shell"><header className="catalog-heading"><p className="eyebrow">DISCOVER / ERROR</p><h1>ค้นหาอนิเมะ</h1></header><p className="catalog-alert" role="alert">{parsed.message}</p></div>;
+    return <div className="catalog-shell"><header className="catalog-heading"><p className="eyebrow">DISCOVER / ERROR</p><h1>ค้นหาอนิเมะ</h1></header><p className="catalog-alert" role="alert">{parsed.message}</p><Link className="detail-link" href="/discover">ล้างตัวกรองและลองใหม่ <span aria-hidden="true">→</span></Link></div>;
   }
 
   const discovery = await loadDiscoverResults(parsed.value);

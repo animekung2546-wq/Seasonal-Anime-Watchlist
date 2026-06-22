@@ -42,7 +42,9 @@ export function allowedCoverUrl(value: string | null): string | null {
     const url = new URL(value);
     return url.protocol === "https:" &&
       url.hostname === "s4.anilist.co" &&
-      url.pathname.startsWith("/file/anilistcdn/media/anime/cover/")
+      url.port === "" &&
+      (url.pathname.startsWith("/file/anilistcdn/media/anime/cover/") ||
+        url.pathname.startsWith("/images/"))
       ? url.href
       : null;
   } catch {

@@ -8,6 +8,19 @@ import {
 } from "../lib/catalog-filters";
 import { loadDiscoverResults } from "../lib/discover";
 
+const anime = (id: number) => ({
+  anilistId: id,
+  titleRomaji: `Anime ${id}`,
+  titleEnglish: null,
+  titleNative: null,
+  coverImageUrl: null,
+  totalEpisodes: 12,
+  season: "SUMMER",
+  seasonYear: 2026,
+  format: "TV",
+  airingStatus: "FINISHED",
+});
+
 test("discover defaults to the current AniList season in Bangkok", () => {
   assert.deepEqual(
     parseDiscoverQuery({}, new Date("2026-03-31T17:00:00.000Z")),
@@ -87,4 +100,74 @@ test("discover degradation calls AniList once and keeps the saved library useful
     ok: false,
     message: "AniList ไม่พร้อมใช้งานตอนนี้ แต่คลังที่บันทึกไว้ยังใช้งานได้",
   });
+});
+
+test("identical concurrent discover queries coalesce and cached results are copied", async () => {
+  let calls = 0;
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => { release = resolve; });
+  const search = async () => { calls += 1; await wait; return [anime(1)]; };
+  const input = { search: "  FRIEREN ", season: "SUMMER" as const, year: 2026 };
+  const first = loadDiscoverResults(input, search, () => 10_000);
+  const second = loadDiscoverResults({ ...input, search: "frieren" }, search, () => 10_000);
+  release();
+  const [a, b] = await Promise.all([first, second]);
+  assert.equal(calls, 1);
+  assert.equal(a.ok && b.ok, true);
+  if (a.ok && b.ok) {
+    assert.notEqual(a.results, b.results);
+    a.results[0].titleRomaji = "mutated";
+    const cached = await loadDiscoverResults(input, search, () => 10_001);
+    assert.equal(cached.ok && cached.results[0].titleRomaji, "Anime 1");
+  }
+  assert.equal(calls, 1);
+});
+
+test("discover cache expires after 60 seconds", async () => {
+  let calls = 0;
+  const search = async () => [anime(++calls)];
+  const input = { search: "expiry-case", season: "SPRING" as const, year: 2025 };
+  await loadDiscoverResults(input, search, () => 1_000);
+  await loadDiscoverResults(input, search, () => 60_999);
+  assert.equal(calls, 1);
+  await loadDiscoverResults(input, search, () => 61_000);
+  assert.equal(calls, 2);
+});
+
+test("discover errors are not cached", async () => {
+  let calls = 0;
+  const search = async () => {
+    calls += 1;
+    if (calls === 1) throw new Error("temporary");
+    return [anime(2)];
+  };
+  const input = { search: "error-case", season: "WINTER" as const, year: 2024 };
+  assert.equal((await loadDiscoverResults(input, search, () => 2_000)).ok, false);
+  assert.equal((await loadDiscoverResults(input, search, () => 2_001)).ok, true);
+  assert.equal(calls, 2);
+});
+
+test("discover cache evicts the oldest entry after 100 keys", async () => {
+  let calls = 0;
+  const search = async () => [anime(++calls)];
+  for (let index = 0; index <= 100; index += 1) {
+    await loadDiscoverResults(
+      { search: `cap-${index}`, season: "FALL", year: 2026 },
+      search,
+      () => 50_000,
+    );
+  }
+  assert.equal(calls, 101);
+  await loadDiscoverResults(
+    { search: "cap-100", season: "FALL", year: 2026 },
+    search,
+    () => 50_001,
+  );
+  assert.equal(calls, 101);
+  await loadDiscoverResults(
+    { search: "cap-0", season: "FALL", year: 2026 },
+    search,
+    () => 50_001,
+  );
+  assert.equal(calls, 102);
 });
