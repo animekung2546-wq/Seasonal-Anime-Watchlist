@@ -3,6 +3,12 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+const layout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8");
+
+test("root layout declares the configured smooth scroll behavior", () => {
+  assert.match(css, /html\s*\{[^}]*scroll-behavior:\s*smooth;/);
+  assert.match(layout, /<html[\s\S]*?data-scroll-behavior="smooth"/);
+});
 
 test("navigation tap targets stay at least 44px at every breakpoint", () => {
   for (const selector of [".nav-links a", ".nav-signout"]) {
