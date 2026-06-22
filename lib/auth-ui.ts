@@ -26,3 +26,20 @@ export function createInFlightGuard() {
     },
   };
 }
+
+export async function linkGoogleWithFeedback(
+  link: () => Promise<unknown>,
+  release: () => void,
+): Promise<string> {
+  try {
+    const result = await link();
+    if (typeof result === "object" && result !== null && "error" in result && result.error) {
+      return "ไม่สามารถเริ่มเชื่อมบัญชี Google ได้";
+    }
+    return "";
+  } catch {
+    return "ไม่สามารถเริ่มเชื่อมบัญชี Google ได้";
+  } finally {
+    release();
+  }
+}

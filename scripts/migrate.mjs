@@ -54,6 +54,8 @@ try {
       );
 
       CREATE INDEX IF NOT EXISTS "account_userId_idx" ON "account"("userId");
+      CREATE UNIQUE INDEX IF NOT EXISTS "account_provider_account_unique"
+        ON "account"("providerId", "accountId");
 
       CREATE TABLE IF NOT EXISTS "verification" (
         "id" TEXT NOT NULL PRIMARY KEY,

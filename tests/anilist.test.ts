@@ -138,7 +138,13 @@ test("sends one POST request with JSON variables and an 8-second timeout signal"
     calls.push({ input, init });
     return jsonResponse({ data: { Page: { media: [] } } });
   };
-  const variables = { search: "Frieren", season: "FALL", seasonYear: 2023 };
+  const variables = {
+    search: "Frieren",
+    season: "FALL",
+    seasonYear: 2023,
+    format: "TV_SHORT",
+    status: "RELEASING",
+  };
 
   await searchAnime(variables, fakeFetch as typeof fetch);
 
@@ -157,6 +163,10 @@ test("sends one POST request with JSON variables and an 8-second timeout signal"
   assert.deepEqual(request.variables, variables);
   assert.match(request.query, /Page\(perPage:\s*24\)/);
   assert.match(request.query, /media\(type:\s*ANIME/);
+  assert.match(request.query, /\$format:\s*MediaFormat/);
+  assert.match(request.query, /\$status:\s*MediaStatus/);
+  assert.match(request.query, /format:\s*\$format/);
+  assert.match(request.query, /status:\s*\$status/);
 });
 
 test("normalizes HTTP 429 without leaking response internals", async () => {

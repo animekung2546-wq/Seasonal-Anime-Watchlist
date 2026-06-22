@@ -35,12 +35,38 @@ test("discover accepts trimmed search and exact AniList seasons", () => {
   );
 });
 
+test("discover parses exact AniList format and airing status filters", () => {
+  assert.deepEqual(
+    parseDiscoverQuery({
+      search: "Frieren",
+      season: "FALL",
+      year: "2024",
+      format: "TV_SHORT",
+      airingStatus: "RELEASING",
+    }),
+    {
+      ok: true,
+      value: {
+        search: "Frieren",
+        season: "FALL",
+        year: 2024,
+        format: "TV_SHORT",
+        airingStatus: "RELEASING",
+      },
+    },
+  );
+});
+
 test("discover rejects repeated, unknown, and unrealistic filters", () => {
   for (const query of [
     { season: "AUTUMN" },
     { year: "1959" },
     { year: "2026.5" },
     { search: ["one", "two"] },
+    { format: "tv" },
+    { format: ["TV", "MOVIE"] },
+    { airingStatus: "WATCHING" },
+    { airingStatus: ["FINISHED", "RELEASING"] },
   ]) {
     assert.deepEqual(parseDiscoverQuery(query, new Date("2026-01-01T00:00:00Z")), {
       ok: false,
@@ -121,6 +147,25 @@ test("identical concurrent discover queries coalesce and cached results are copi
     assert.equal(cached.ok && cached.results[0].titleRomaji, "Anime 1");
   }
   assert.equal(calls, 1);
+});
+
+test("discover forwards format and airing status and separates their cache entries", async () => {
+  const variables: unknown[] = [];
+  const search = async (value: unknown) => {
+    variables.push(value);
+    return [anime(variables.length)];
+  };
+  const base = { search: "cache-filter", season: "SUMMER" as const, year: 2026 };
+
+  await loadDiscoverResults({ ...base, format: "TV", airingStatus: "RELEASING" }, search);
+  await loadDiscoverResults({ ...base, format: "MOVIE", airingStatus: "RELEASING" }, search);
+  await loadDiscoverResults({ ...base, format: "TV", airingStatus: "FINISHED" }, search);
+
+  assert.deepEqual(variables, [
+    { search: "cache-filter", season: "SUMMER", seasonYear: 2026, format: "TV", status: "RELEASING" },
+    { search: "cache-filter", season: "SUMMER", seasonYear: 2026, format: "MOVIE", status: "RELEASING" },
+    { search: "cache-filter", season: "SUMMER", seasonYear: 2026, format: "TV", status: "FINISHED" },
+  ]);
 });
 
 test("discover cache expires after 60 seconds", async () => {

@@ -69,7 +69,7 @@ docker run --name anime-tracker --restart unless-stopped \
 
 Terminate TLS and apply normal request limits at a reverse proxy.
 
-On Railway, use the same environment variables, attach the persistent volume at `/data`, and set replicas to `1`. Before accepting traffic, open the service shell and verify the mounted volume as the application user:
+On Railway, use the same environment variables, attach the persistent volume at `/data`, and set replicas to `1`. Configure `/backups` as a durable, off-volume export target outside the `/data` failure domain; it must not silently fall back to ephemeral storage. Primary backups must leave the `/data` volume's failure domain, normally through a separate persistent volume followed by object-storage export. Before accepting traffic, open the service shell and verify the mounted data volume as the application user:
 
 ```sh
 id # must report uid=1001 gid=1001

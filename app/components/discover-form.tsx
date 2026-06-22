@@ -1,4 +1,4 @@
-import { seasons } from "@/lib/catalog-filters";
+import { airingStatuses, mediaFormats, seasons } from "@/lib/catalog-filters";
 import { currentSeason } from "@/lib/dashboard";
 
 const seasonLabels = {
@@ -8,14 +8,36 @@ const seasonLabels = {
   FALL: "ฤดูใบไม้ร่วง",
 } as const;
 
+const formatLabels = {
+  TV: "ทีวี",
+  TV_SHORT: "ทีวีตอนสั้น",
+  MOVIE: "ภาพยนตร์",
+  SPECIAL: "ตอนพิเศษ",
+  OVA: "OVA",
+  ONA: "ONA",
+  MUSIC: "มิวสิกวิดีโอ",
+} as const;
+
+const airingStatusLabels = {
+  FINISHED: "ฉายจบแล้ว",
+  RELEASING: "กำลังฉาย",
+  NOT_YET_RELEASED: "ยังไม่ฉาย",
+  CANCELLED: "ยกเลิก",
+  HIATUS: "พักการฉาย",
+} as const;
+
 export function DiscoverForm({
   search,
   season,
   year,
+  format,
+  airingStatus,
 }: {
   search: string;
   season: string;
   year: number;
+  format?: string;
+  airingStatus?: string;
 }) {
   const maximumYear = currentSeason(new Date()).year + 2;
   return (
@@ -33,6 +55,20 @@ export function DiscoverForm({
       <div className="field field-year">
         <label htmlFor="discover-year">ปี</label>
         <input id="discover-year" name="year" type="number" min="1960" max={maximumYear} defaultValue={year} inputMode="numeric" />
+      </div>
+      <div className="field">
+        <label htmlFor="discover-format">รูปแบบ</label>
+        <select id="discover-format" name="format" defaultValue={format}>
+          <option value="">ทั้งหมด</option>
+          {mediaFormats.map((value) => <option key={value} value={value}>{formatLabels[value]}</option>)}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="discover-airing-status">สถานะการฉาย</label>
+        <select id="discover-airing-status" name="airingStatus" defaultValue={airingStatus}>
+          <option value="">ทั้งหมด</option>
+          {airingStatuses.map((value) => <option key={value} value={value}>{airingStatusLabels[value]}</option>)}
+        </select>
       </div>
       <button className="catalog-submit" type="submit">ค้นหา <span aria-hidden="true">→</span></button>
     </form>

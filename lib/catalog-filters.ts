@@ -5,6 +5,10 @@ import type { LibraryFilters } from "./library";
 
 export const seasons = ["WINTER", "SPRING", "SUMMER", "FALL"] as const;
 export type AnimeSeason = (typeof seasons)[number];
+export const mediaFormats = ["TV", "TV_SHORT", "MOVIE", "SPECIAL", "OVA", "ONA", "MUSIC"] as const;
+export type AnimeFormat = (typeof mediaFormats)[number];
+export const airingStatuses = ["FINISHED", "RELEASING", "NOT_YET_RELEASED", "CANCELLED", "HIATUS"] as const;
+export type AnimeAiringStatus = (typeof airingStatuses)[number];
 export type RawQuery = Record<string, string | string[] | undefined>;
 
 export const invalidFilterMessage = "ตัวกรองไม่ถูกต้อง กรุณาตรวจสอบฤดูกาลและปี";
@@ -32,20 +36,39 @@ function seasonValue(raw: string | undefined): AnimeSeason | undefined {
   return raw as AnimeSeason;
 }
 
+function enumValue<const T extends readonly string[]>(
+  raw: string | undefined,
+  allowed: T,
+): T[number] | undefined {
+  if (raw === undefined || raw === "") return undefined;
+  if (!allowed.includes(raw)) throw new Error(invalidFilterMessage);
+  return raw as T[number];
+}
+
 export function parseDiscoverQuery(
   query: RawQuery,
   now = new Date(),
-): ParseResult<{ search: string; season: AnimeSeason; year: number }> {
+): ParseResult<{
+  search: string;
+  season: AnimeSeason;
+  year: number;
+  format?: AnimeFormat;
+  airingStatus?: AnimeAiringStatus;
+}> {
   try {
     const current = currentSeason(now);
     const search = (single(query.search) ?? "").trim();
     if (search.length > 100) throw new Error(invalidFilterMessage);
+    const format = enumValue(single(query.format), mediaFormats);
+    const airingStatus = enumValue(single(query.airingStatus), airingStatuses);
     return {
       ok: true,
       value: {
         search,
         season: seasonValue(single(query.season)) ?? currentAniListSeason(now),
         year: yearValue(single(query.year), current.year) ?? current.year,
+        ...(format ? { format } : {}),
+        ...(airingStatus ? { airingStatus } : {}),
       },
     };
   } catch {

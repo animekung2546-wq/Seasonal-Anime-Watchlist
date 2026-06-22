@@ -117,6 +117,17 @@ test("migration reproducibly creates the Better Auth schema", () => {
       .prepare("PRAGMA index_list(session)")
       .all() as { name: string }[];
     assert.ok(sessionIndexes.some(({ name }) => name === "session_userId_idx"));
+
+    db.prepare(`INSERT INTO "user"
+      (id, name, email, emailVerified, createdAt, updatedAt)
+      VALUES ('account-user', 'Account User', 'account@example.com', 0, 0, 0)`).run();
+    const insertAccount = db.prepare(`INSERT INTO account
+      (id, accountId, providerId, userId, createdAt, updatedAt)
+      VALUES (?, ?, ?, 'account-user', 0, 0)`);
+    insertAccount.run("google-one", "external-1", "google");
+    assert.throws(() => insertAccount.run("google-duplicate", "external-1", "google"));
+    assert.doesNotThrow(() => insertAccount.run("github-same-account", "external-1", "github"));
+    assert.doesNotThrow(() => insertAccount.run("google-other-account", "external-2", "google"));
   } finally {
     db?.close();
     rmSync(dir, { recursive: true, force: true });

@@ -4,9 +4,24 @@ import test from "node:test";
 
 const files = {
   discover: new URL("../app/(app)/discover/page.tsx", import.meta.url),
+  discoverForm: new URL("../app/components/discover-form.tsx", import.meta.url),
   library: new URL("../app/(app)/library/page.tsx", import.meta.url),
   add: new URL("../app/components/add-anime-button.tsx", import.meta.url),
 };
+
+test("discover form persists supported format and airing status filters", () => {
+  const source = readFileSync(files.discoverForm, "utf8");
+  assert.match(source, /name="format"/);
+  assert.match(source, /name="airingStatus"/);
+  for (const value of ["TV", "TV_SHORT", "MOVIE", "SPECIAL", "OVA", "ONA", "MUSIC"]) {
+    assert.match(source, new RegExp(`\\b${value}\\b`));
+  }
+  for (const value of ["FINISHED", "RELEASING", "NOT_YET_RELEASED", "CANCELLED", "HIATUS"]) {
+    assert.match(source, new RegExp(`\\b${value}\\b`));
+  }
+  assert.match(source, /defaultValue=\{format\}/);
+  assert.match(source, /defaultValue=\{airingStatus\}/);
+});
 
 test("private catalog pages authenticate and await Next 16 search parameters", () => {
   for (const file of [files.discover, files.library]) {
@@ -31,4 +46,9 @@ test("invalid catalog filters retain a visible correction path", () => {
     assert.match(source, /parsed\.message/);
     assert.match(source, /href="\/(discover|library)"/);
   }
+});
+
+test("invalid discover filters return before AniList is fetched", () => {
+  const source = readFileSync(files.discover, "utf8");
+  assert.ok(source.indexOf("if (!parsed.ok)") < source.indexOf("loadDiscoverResults(parsed.value)"));
 });

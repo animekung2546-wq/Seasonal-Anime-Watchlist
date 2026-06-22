@@ -1,11 +1,19 @@
 import { searchAnime, type AnimeSnapshot } from "./anilist";
-import type { AnimeSeason } from "./catalog-filters";
+import type { AnimeAiringStatus, AnimeFormat, AnimeSeason } from "./catalog-filters";
 
-type DiscoverInput = { search: string; season: AnimeSeason; year: number };
+type DiscoverInput = {
+  search: string;
+  season: AnimeSeason;
+  year: number;
+  format?: AnimeFormat;
+  airingStatus?: AnimeAiringStatus;
+};
 type Search = (variables: {
   search?: string;
   season?: string;
   seasonYear?: number;
+  format?: string;
+  status?: string;
 }) => Promise<AnimeSnapshot[]>;
 
 const cache = new Map<string, { expiresAt: number; results: AnimeSnapshot[] }>();
@@ -15,7 +23,7 @@ const maxEntries = 100;
 
 // ponytail: per-process cache suits one server; add a shared cache/rate limiter only when multi-instance load demands it.
 function cacheKey(input: DiscoverInput): string {
-  return `${input.search.trim().toLocaleLowerCase("en-US")}\0${input.season}\0${input.year}`;
+  return `${input.search.trim().toLocaleLowerCase("en-US")}\0${input.season}\0${input.year}\0${input.format ?? ""}\0${input.airingStatus ?? ""}`;
 }
 
 function copy(results: readonly AnimeSnapshot[]): AnimeSnapshot[] {
@@ -42,6 +50,8 @@ export async function loadDiscoverResults(
         ...(input.search ? { search: input.search.trim() } : {}),
         season: input.season,
         seasonYear: input.year,
+        ...(input.format ? { format: input.format } : {}),
+        ...(input.airingStatus ? { status: input.airingStatus } : {}),
       }).then((results) => {
         const stored = copy(results);
         cache.set(key, { expiresAt: now() + ttlMs, results: stored });

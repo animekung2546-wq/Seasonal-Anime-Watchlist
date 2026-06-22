@@ -29,6 +29,9 @@ test("restore commands distinguish VPS host paths, named volumes, and Railway", 
   assert.match(readme, /\/srv\/anime-tracker\/backups\/anime-CHOSEN\.sqlite/);
   assert.match(readme, /docker run --rm --user 0/);
   assert.match(readme, /Railway[\s\S]*stopped maintenance deployment/);
+  assert.match(readme, /Railway[\s\S]*\/backups[\s\S]*(durable|persistent)[\s\S]*off-volume/i);
+  assert.match(readme, /outside[^\n]*\/data[^\n]*failure domain/i);
+  assert.match(readme, /must not silently[^\n]*ephemeral/i);
   assert.match(readme, /sudo sh -ceu '[\s\S]*' sh "\$backup" "\$data" "\$recovery"/);
   assert.doesNotMatch(readme, /\nfind \/srv\/anime-tracker\/backups/);
   assert.match(readme, /sudo find \/srv\/anime-tracker\/backups/g);

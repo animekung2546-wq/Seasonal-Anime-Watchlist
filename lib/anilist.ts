@@ -15,6 +15,8 @@ type SearchVariables = {
   search?: string;
   season?: string;
   seasonYear?: number;
+  format?: string;
+  status?: string;
 };
 
 type AniListMedia = {
@@ -42,9 +44,9 @@ type AniListResponse = {
 
 const endpoint = "https://graphql.anilist.co";
 const unavailable = "AniList unavailable";
-const query = `query($search: String, $season: MediaSeason, $seasonYear: Int) {
+const query = `query($search: String, $season: MediaSeason, $seasonYear: Int, $format: MediaFormat, $status: MediaStatus) {
   Page(perPage: 24) {
-    media(type: ANIME, search: $search, season: $season, seasonYear: $seasonYear) {
+    media(type: ANIME, search: $search, season: $season, seasonYear: $seasonYear, format: $format, status: $status) {
       id
       title { romaji english native }
       coverImage { large }
