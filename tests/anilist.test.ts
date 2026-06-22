@@ -1,0 +1,166 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { searchAnime } from "../lib/anilist";
+
+const validMedia = {
+  id: 154587,
+  title: {
+    romaji: "Sousou no Frieren",
+    english: "Frieren: Beyond Journey's End",
+    native: "葬送のフリーレン",
+  },
+  coverImage: { large: "https://img.example/frieren.jpg" },
+  episodes: 28,
+  season: "FALL",
+  seasonYear: 2023,
+  format: "TV",
+  status: "FINISHED",
+};
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+test("maps AniList media fields to an AnimeSnapshot", async () => {
+  const fakeFetch = async () =>
+    jsonResponse({ data: { Page: { media: [validMedia] } } });
+
+  const result = await searchAnime(
+    { search: "Frieren", season: "FALL", seasonYear: 2023 },
+    fakeFetch as typeof fetch,
+  );
+
+  assert.deepEqual(result, [
+    {
+      anilistId: 154587,
+      titleRomaji: "Sousou no Frieren",
+      titleEnglish: "Frieren: Beyond Journey's End",
+      titleNative: "葬送のフリーレン",
+      coverImageUrl: "https://img.example/frieren.jpg",
+      totalEpisodes: 28,
+      season: "FALL",
+      seasonYear: 2023,
+      format: "TV",
+      airingStatus: "FINISHED",
+    },
+  ]);
+});
+
+test("maps optional AniList media fields to null", async () => {
+  const fakeFetch = async () =>
+    jsonResponse({
+      data: {
+        Page: {
+          media: [
+            {
+              ...validMedia,
+              title: { romaji: "Sousou no Frieren", english: null, native: null },
+              coverImage: null,
+              episodes: null,
+              season: null,
+              seasonYear: null,
+              format: null,
+              status: null,
+            },
+          ],
+        },
+      },
+    });
+
+  const [anime] = await searchAnime({}, fakeFetch as typeof fetch);
+  assert.deepEqual(anime, {
+    anilistId: 154587,
+    titleRomaji: "Sousou no Frieren",
+    titleEnglish: null,
+    titleNative: null,
+    coverImageUrl: null,
+    totalEpisodes: null,
+    season: null,
+    seasonYear: null,
+    format: null,
+    airingStatus: null,
+  });
+});
+
+test("sends one POST request with JSON variables and an 8-second timeout signal", async () => {
+  const calls: Array<{ input: RequestInfo | URL; init?: RequestInit }> = [];
+  const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({ input, init });
+    return jsonResponse({ data: { Page: { media: [] } } });
+  };
+  const variables = { search: "Frieren", season: "FALL", seasonYear: 2023 };
+
+  await searchAnime(variables, fakeFetch as typeof fetch);
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].input, "https://graphql.anilist.co");
+  assert.equal(calls[0].init?.method, "POST");
+  assert.deepEqual(calls[0].init?.headers, {
+    "content-type": "application/json",
+    accept: "application/json",
+  });
+  assert.ok(calls[0].init?.signal instanceof AbortSignal);
+  const request = JSON.parse(String(calls[0].init?.body)) as {
+    query: string;
+    variables: typeof variables;
+  };
+  assert.deepEqual(request.variables, variables);
+  assert.match(request.query, /Page\(perPage:\s*24\)/);
+  assert.match(request.query, /media\(type:\s*ANIME/);
+});
+
+test("normalizes HTTP 429 without leaking response internals", async () => {
+  const fakeFetch = async () =>
+    new Response("upstream-secret", { status: 429, statusText: "rate limited" });
+  await assert.rejects(
+    searchAnime({ search: "Frieren" }, fakeFetch as typeof fetch),
+    new Error("AniList unavailable"),
+  );
+});
+
+test("normalizes GraphQL errors without leaking response internals", async () => {
+  const fakeFetch = async () =>
+    jsonResponse({ errors: [{ message: "private resolver detail" }] });
+  await assert.rejects(
+    searchAnime({ search: "Frieren" }, fakeFetch as typeof fetch),
+    new Error("AniList unavailable"),
+  );
+});
+
+test("normalizes malformed or missing response data", async () => {
+  const malformedBodies: unknown[] = [
+    {},
+    { data: null },
+    { data: { Page: {} } },
+    { data: { Page: { media: "not-an-array" } } },
+    { data: { Page: { media: [{ ...validMedia, id: "154587" }] } } },
+    { data: { Page: { media: [{ ...validMedia, title: null }] } } },
+    { data: { Page: { media: [{ ...validMedia, title: { romaji: "" } }] } } },
+  ];
+
+  for (const body of malformedBodies) {
+    const fakeFetch = async () => jsonResponse(body);
+    await assert.rejects(
+      searchAnime({}, fakeFetch as typeof fetch),
+      new Error("AniList unavailable"),
+    );
+  }
+});
+
+test("normalizes network, abort, and invalid JSON failures", async () => {
+  const failures: Array<() => Promise<Response>> = [
+    async () => Promise.reject(new Error("network-secret")),
+    async () => Promise.reject(new DOMException("timed out", "AbortError")),
+    async () => new Response("not json", { status: 200 }),
+  ];
+
+  for (const fakeFetch of failures) {
+    await assert.rejects(
+      searchAnime({}, fakeFetch as typeof fetch),
+      new Error("AniList unavailable"),
+    );
+  }
+});
