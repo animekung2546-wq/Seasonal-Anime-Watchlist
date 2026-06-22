@@ -66,6 +66,40 @@ test("migration creates anime and user_anime constraints", () => {
   }
 });
 
+test("migration reproducibly creates the Better Auth schema", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "auth-db-"));
+  const file = path.join(dir, "test.sqlite");
+  let db: Database.Database | undefined;
+
+  try {
+    runMigration(file);
+    runMigration(file);
+
+    db = new Database(file);
+    const tables = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .all() as { name: string }[];
+    const names = new Set(tables.map(({ name }) => name));
+
+    for (const name of ["user", "session", "account", "verification"]) {
+      assert.ok(names.has(name), `missing Better Auth table: ${name}`);
+    }
+
+    const accountColumns = db.prepare("PRAGMA table_info(account)").all() as {
+      name: string;
+    }[];
+    assert.ok(accountColumns.some(({ name }) => name === "password"));
+
+    const sessionIndexes = db
+      .prepare("PRAGMA index_list(session)")
+      .all() as { name: string }[];
+    assert.ok(sessionIndexes.some(({ name }) => name === "session_userId_idx"));
+  } finally {
+    db?.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("migration rolls back all schema changes when a DDL statement fails", () => {
   const dir = mkdtempSync(path.join(tmpdir(), "anime-db-"));
   const file = path.join(dir, "test.sqlite");
