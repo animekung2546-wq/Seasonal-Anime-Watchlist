@@ -1,4 +1,5 @@
 import type { BetterAuthOptions } from "better-auth";
+import { nextCookies } from "better-auth/next-js";
 import type Database from "better-sqlite3";
 
 type AuthEnvironment = Record<string, string | undefined>;
@@ -74,6 +75,7 @@ export function createAuthOptions(
         }
       : {},
     account: accountSecurityPolicy,
+    plugins: [nextCookies()],
   };
 }
 

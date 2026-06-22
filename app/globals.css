@@ -125,12 +125,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .watch-status strong { color: var(--paper); font: 600 1rem var(--font-geist-mono); }
 .card-footer { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.8rem; margin-top: auto; padding-top: 1.4rem; }
 .progress-actions { display: flex; align-items: center; border: 1px solid var(--paper); }
+.progress-control-group { display: flex; min-width: 8.9rem; flex-direction: column; }
 .progress-actions form { display: flex; }
 .progress-actions button { display: grid; width: 44px; height: 44px; padding: 0; place-items: center; cursor: pointer; border: 0; background: transparent; font: 500 1.25rem var(--font-geist-mono); }
 .progress-actions button:hover:not(:disabled) { color: var(--paper); background: var(--coral-dark); }
 .progress-actions button:disabled { cursor: not-allowed; color: #8c8c89; background: rgba(244,239,229,.06); }
 .episode-count { display: flex; min-width: 3.4rem; height: 44px; align-items: center; justify-content: center; border-inline: 1px solid var(--paper); font: 600 0.95rem var(--font-geist-mono); }
 .episode-count small { color: var(--muted); font-size: 0.64rem; }
+.progress-status { min-height: 1rem; margin: 0.35rem 0 0; color: var(--coral); font-size: 0.68rem; line-height: 1.35; }
 .detail-link { display: inline-flex; min-height: 44px; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--paper); font-size: 0.76rem; font-weight: 650; }
 .detail-link:hover { color: var(--coral); border-color: var(--coral); }
 

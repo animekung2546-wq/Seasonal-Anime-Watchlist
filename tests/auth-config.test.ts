@@ -22,6 +22,7 @@ test("auth policy encrypts OAuth tokens and disables implicit linking", () => {
   });
   assert.equal(options.account?.encryptOAuthTokens, true);
   assert.equal(options.account?.accountLinking?.disableImplicitLinking, true);
+  assert.equal(options.plugins?.at(-1)?.id, "next-cookies");
 });
 
 test("Google is disabled unless both credentials are configured", () => {

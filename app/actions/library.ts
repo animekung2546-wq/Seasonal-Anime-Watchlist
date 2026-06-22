@@ -57,8 +57,11 @@ export async function updateProgressAction(formData: FormData): Promise<ActionRe
   }
 }
 
-export async function updateProgressFormAction(formData: FormData): Promise<void> {
-  await updateProgressAction(formData);
+export async function updateProgressStateAction(
+  _previousState: ActionResult,
+  formData: FormData,
+): Promise<ActionResult> {
+  return updateProgressAction(formData);
 }
 
 export async function updateStatusAction(formData: FormData): Promise<ActionResult> {

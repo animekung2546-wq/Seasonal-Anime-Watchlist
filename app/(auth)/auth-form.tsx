@@ -73,7 +73,7 @@ export function AuthForm({ mode, googleEnabled, googleError = false }: AuthFormP
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-zinc-950 px-4 py-12 text-zinc-100">
+    <div className="flex min-h-screen items-center justify-center bg-zinc-950 px-4 py-12 text-zinc-100">
       <section className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-8 shadow-2xl">
         <h1 className="text-3xl font-semibold tracking-tight">
           {registering ? "Create your account" : "Welcome back"}
@@ -170,6 +170,6 @@ export function AuthForm({ mode, googleEnabled, googleError = false }: AuthFormP
           </Link>
         </p>
       </section>
-    </main>
+    </div>
   );
 }
