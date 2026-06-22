@@ -20,6 +20,16 @@ export function currentSeason(date: Date): { season: string; year: number } {
   };
 }
 
+export function currentAniListSeason(date: Date): "WINTER" | "SPRING" | "SUMMER" | "FALL" {
+  const month = Number(new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Bangkok",
+    month: "numeric",
+  }).format(date));
+  return (["WINTER", "SPRING", "SUMMER", "FALL"] as const)[
+    Math.floor((month - 1) / 3)
+  ];
+}
+
 export function progressPercent(current: number, total: number | null): number {
   if (total && total > 0) return Math.min(100, (current / total) * 100);
   if (current === 0) return 0;
