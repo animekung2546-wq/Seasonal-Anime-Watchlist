@@ -19,3 +19,12 @@ test("dashboard progress controls expose errors and pending state", () => {
 test("authentication form does not introduce a nested main landmark", () => {
   assert.doesNotMatch(authForm, /return\s*\(\s*<main\b/);
 });
+
+test("successful email authentication navigates home while resolved errors do not", () => {
+  assert.match(authForm, /import \{ useRouter \} from "next\/navigation"/);
+  assert.match(authForm, /const router = useRouter\(\)/);
+  assert.match(
+    authForm,
+    /if \(result\.error\) \{[\s\S]*?setError\([\s\S]*?\);[\s\S]*?return;[\s\S]*?\}[\s\S]*?router\.replace\("\/"\);[\s\S]*?router\.refresh\(\);/,
+  );
+});

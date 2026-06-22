@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FormEvent, useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
@@ -14,6 +15,7 @@ type AuthFormProps = {
 
 export function AuthForm({ mode, googleEnabled, googleError = false }: AuthFormProps) {
   const registering = mode === "register";
+  const router = useRouter();
   const guard = useRef(createInFlightGuard()).current;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(
@@ -38,7 +40,11 @@ export function AuthForm({ mode, googleEnabled, googleError = false }: AuthFormP
 
       if (result.error) {
         setError(publicAuthError(registering ? "register" : "login", result.error));
+        return;
       }
+
+      router.replace("/");
+      router.refresh();
     } catch {
       setError(publicAuthError(registering ? "register" : "login"));
     } finally {
