@@ -21,6 +21,9 @@ export function resolveAuthEnvironment(environment: AuthEnvironment) {
   if (production && !secret) {
     throw new Error("BETTER_AUTH_SECRET is required in production");
   }
+  if (production && secret && secret.length < 32) {
+    throw new Error("BETTER_AUTH_SECRET must be at least 32 characters in production");
+  }
   if (production && !baseURL) {
     throw new Error("BETTER_AUTH_URL is required in production");
   }

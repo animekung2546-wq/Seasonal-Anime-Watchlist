@@ -52,6 +52,15 @@ test("production requires a secret and an absolute HTTP(S) auth URL", () => {
     () =>
       resolveAuthEnvironment({
         NODE_ENV: "production",
+        BETTER_AUTH_SECRET: "too-short",
+        BETTER_AUTH_URL: "https://example.com",
+      }),
+    /at least 32 characters/,
+  );
+  assert.throws(
+    () =>
+      resolveAuthEnvironment({
+        NODE_ENV: "production",
         BETTER_AUTH_SECRET: "0123456789abcdef0123456789abcdef",
       }),
     /BETTER_AUTH_URL/,
@@ -80,5 +89,6 @@ test("production requires a secret and an absolute HTTP(S) auth URL", () => {
     BETTER_AUTH_SECRET: "0123456789abcdef0123456789abcdef",
     BETTER_AUTH_URL: "https://example.com",
   });
+  assert.equal(config.secret, "0123456789abcdef0123456789abcdef");
   assert.equal(config.baseURL, "https://example.com");
 });
