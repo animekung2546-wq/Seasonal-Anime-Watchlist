@@ -57,6 +57,10 @@ export async function updateProgressAction(formData: FormData): Promise<ActionRe
   }
 }
 
+export async function updateProgressFormAction(formData: FormData): Promise<void> {
+  await updateProgressAction(formData);
+}
+
 export async function updateStatusAction(formData: FormData): Promise<ActionResult> {
   const user = await requireUser();
   try {
