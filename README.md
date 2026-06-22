@@ -41,9 +41,11 @@ Run it with secrets supplied only at runtime:
 
 ```sh
 docker volume create anime-data
+docker volume create anime-backups
 docker run --name anime-tracker --restart unless-stopped \
   -p 3000:3000 \
   -v anime-data:/data \
+  -v anime-backups:/backups \
   -e BETTER_AUTH_URL=https://anime.example.com \
   -e BETTER_AUTH_SECRET=replace-with-generated-32-byte-secret \
   -e GOOGLE_CLIENT_ID=optional-google-client-id \
@@ -55,8 +57,11 @@ For a VPS bind mount, prepare the host directory for the image's non-root UID/GI
 
 ```sh
 sudo install -d -m 0700 -o 1001 -g 1001 /srv/anime-tracker/data
+sudo install -d -m 0700 -o 1001 -g 1001 /srv/anime-tracker/backups
 docker run --name anime-tracker --restart unless-stopped \
-  -p 3000:3000 -v /srv/anime-tracker/data:/data \
+  -p 3000:3000 \
+  -v /srv/anime-tracker/data:/data \
+  -v /srv/anime-tracker/backups:/backups \
   -e BETTER_AUTH_URL=https://anime.example.com \
   -e BETTER_AUTH_SECRET=replace-with-generated-32-byte-secret \
   seasonal-anime-tracker
@@ -85,41 +90,77 @@ DATABASE_PATH=/data/anime.sqlite BACKUP_DIR=/mnt/offsite/anime npm run db:backup
 npm run db:backup -- /data/anime.sqlite /mnt/offsite/anime
 ```
 
-The command atomically reserves a timestamped `.sqlite` name with a cryptographically random suffix, refuses collisions, and prints its full path. Schedule it daily with cron or the platform scheduler, writing to a separately mounted off-volume filesystem that is subsequently copied to object storage. Keeping 7 daily, 4 weekly, and 6 monthly backups is a reasonable starting policy; adjust it to your recovery requirements and periodically test restores.
+The command writes a hidden `.partial-<random>` file, verifies it with SQLite `PRAGMA integrity_check`, and atomically publishes a timestamped `.sqlite` name with a cryptographically random suffix. Publication refuses an existing final name. A crash can leave a partial, but never a selectable final backup. Backup selection and retention jobs must ignore `.partial-*`.
+
+Schedule it daily with cron or the platform scheduler, writing to a separately mounted off-volume filesystem that is subsequently copied to object storage. Keeping 7 daily, 4 weekly, and 6 monthly backups is a reasonable starting policy; adjust it to your recovery requirements and periodically test restores. To inspect and safely remove abandoned partials on the VPS, first confirm no backup process is running, print only partials older than one day, review the list, and then repeat with `-delete`:
+
+```sh
+pgrep -f '[s]cripts/backup.mjs' && { echo 'backup is running'; exit 1; }
+find /srv/anime-tracker/backups -maxdepth 1 -type f -name '.partial-*' -mmin +1440 -print
+# After reviewing exactly that output:
+find /srv/anime-tracker/backups -maxdepth 1 -type f -name '.partial-*' -mmin +1440 -delete
+```
 
 Example daily cron entry:
 
 ```cron
-15 3 * * * cd /srv/seasonal-anime-tracker && DATABASE_PATH=/data/anime.sqlite BACKUP_DIR=/mnt/offsite/anime npm run db:backup
+15 3 * * * docker exec -e DATABASE_PATH=/data/anime.sqlite -e BACKUP_DIR=/backups anime-tracker npm run db:backup
 ```
 
 ### Restore
 
-1. Stop the application and confirm no process has the SQLite database open.
-2. Choose and verify an actual timestamped backup from off-volume storage.
-3. Create a uniquely named recovery directory on the same volume. Preserve the complete live SQLite set—main database, `-wal`, and `-shm`—together. Move each file only if it exists:
+The primary supported restore drill is a VPS bind mount. Run every command below on the Docker host. Replace `anime-CHOSEN.sqlite` with one reviewed final backup; never select `.partial-*` or use a wildcard.
 
-   ```sh
-   recovery=/data/recovery-$(date -u +%Y%m%dT%H%M%SZ)
-   install -d -m 0700 "$recovery"
-   for file in /data/anime.sqlite /data/anime.sqlite-wal /data/anime.sqlite-shm; do
-     [ ! -e "$file" ] || mv "$file" "$recovery/"
-   done
-   ```
+```sh
+sudo docker stop anime-tracker
+backup=/srv/anime-tracker/backups/anime-CHOSEN.sqlite
+test -f "$backup"
+recovery=/srv/anime-tracker/data/recovery-$(date -u +%Y%m%dT%H%M%SZ)
+sudo install -d -m 0700 -o 1001 -g 1001 "$recovery"
+for file in \
+  /srv/anime-tracker/data/anime.sqlite \
+  /srv/anime-tracker/data/anime.sqlite-wal \
+  /srv/anime-tracker/data/anime.sqlite-shm; do
+  [ ! -e "$file" ] || sudo mv "$file" "$recovery/"
+done
+test ! -e /srv/anime-tracker/data/anime.sqlite
+test ! -e /srv/anime-tracker/data/anime.sqlite-wal
+test ! -e /srv/anime-tracker/data/anime.sqlite-shm
+sudo install -m 0600 -o 1001 -g 1001 "$backup" /srv/anime-tracker/data/anime.sqlite
+sudo docker run --rm --user 1001:1001 \
+  -e DATABASE_PATH=/data/anime.sqlite \
+  -v /srv/anime-tracker/data:/data \
+  seasonal-anime-tracker node scripts/migrate.mjs
+sudo docker start anime-tracker
+sudo docker logs --tail 100 anime-tracker
+```
 
-4. Confirm the main path and stale sidecars are absent, then copy—not move—the selected backup to `/data/anime.sqlite` and set ownership to `1001:1001`:
+Then verify the public health path, sign-in, expected library records, and one normal write. For rollback, stop the container, move the failed main/`-wal`/`-shm` set into a different timestamped directory, confirm all three host paths are absent, move the complete original set from `$recovery` back to `/srv/anime-tracker/data`, reset it with `sudo chown -R 1001:1001 /srv/anime-tracker/data`, start, and verify again. Never mix sidecars from different database states or overwrite either recovery directory.
 
-   ```sh
-   test ! -e /data/anime.sqlite
-   test ! -e /data/anime.sqlite-wal
-   test ! -e /data/anime.sqlite-shm
-   sudo install -m 0600 -o 1001 -g 1001 /mnt/offsite/anime/anime-CHOSEN.sqlite /data/anime.sqlite
-   ```
+For named volumes, stop the app and use a root helper container that mounts both volumes. This is the exact equivalent operator step:
 
-   This operator-controlled step is intentionally not automated. Substitute the verified, actual backup path; never use a wildcard that might select the wrong snapshot.
-5. Run `DATABASE_PATH=/data/anime.sqlite npm run db:migrate` as UID/GID `1001`, start the application, and verify sign-in, expected library records, and a normal read/write operation.
+```sh
+docker stop anime-tracker
+docker run --rm --user 0 -v anime-data:/data -v anime-backups:/backups alpine:3.22 sh -ceu '
+  backup=/backups/anime-CHOSEN.sqlite
+  test -f "$backup"
+  recovery=/data/recovery-$(date -u +%Y%m%dT%H%M%SZ)
+  mkdir -m 0700 "$recovery"
+  for file in /data/anime.sqlite /data/anime.sqlite-wal /data/anime.sqlite-shm; do
+    [ ! -e "$file" ] || mv "$file" "$recovery/"
+  done
+  test ! -e /data/anime.sqlite
+  cp "$backup" /data/anime.sqlite
+  chown -R 1001:1001 /data
+  chmod 0600 /data/anime.sqlite
+'
+docker run --rm --user 1001:1001 -e DATABASE_PATH=/data/anime.sqlite \
+  -v anime-data:/data seasonal-anime-tracker node scripts/migrate.mjs
+docker start anime-tracker
+docker logs --tail 100 anime-tracker
+```
 
-To roll back a failed restore, stop the application again, preserve the failed main/`-wal`/`-shm` set in a different directory using the same loop, confirm all three live paths are absent, and move each file from the original recovery directory back to `/data`. Start the application and repeat verification. Never combine sidecars from one database state with a different main database, and never overwrite the preserved recovery copy.
+Railway restore is supported only when the current platform plan can stop the application, export the selected final backup, and attach the same persistent volume exclusively to a stopped maintenance deployment with controlled UID/GID. Railway capabilities and UI workflows change, so this repository does not claim an unverified shell or `sudo` procedure. Otherwise, export the final backup, perform the VPS/local Docker restore drill above, then re-import the verified database through a stopped maintenance deployment before restarting the single application replica.
 
 ## Checks
 

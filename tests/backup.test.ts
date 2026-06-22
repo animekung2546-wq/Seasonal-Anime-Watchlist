@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile, execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -38,6 +38,7 @@ test("online backup captures a committed WAL record while the writer remains ope
     }).trim();
     const backups = readdirSync(backupDir).filter((name) => name.endsWith(".sqlite"));
     assert.equal(backups.length, 1);
+    assert.equal(readdirSync(backupDir).some((name) => name.includes(".partial-")), false);
     const backupFile = path.join(backupDir, backups[0]);
     assert.equal(output, backupFile);
 
@@ -54,6 +55,69 @@ test("online backup captures a committed WAL record while the writer remains ope
   } finally {
     restoredDb?.close();
     liveDb?.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a backup failure publishes no final or partial file", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "anime-backup-corrupt-"));
+  const liveFile = path.join(dir, "corrupt.sqlite");
+  const backupDir = path.join(dir, "backups");
+
+  try {
+    writeFileSync(liveFile, "not a sqlite database");
+    const result = spawnSync(process.execPath, ["scripts/backup.mjs"], {
+      cwd: process.cwd(),
+      env: { ...process.env, DATABASE_PATH: liveFile, BACKUP_DIR: backupDir },
+      encoding: "utf8",
+    });
+    assert.notEqual(result.status, 0);
+    assert.deepEqual(existsSync(backupDir) ? readdirSync(backupDir) : [], []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("atomic publish refuses to overwrite a pre-existing final backup", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "anime-backup-publish-"));
+  const partial = path.join(dir, ".partial-test");
+  const final = path.join(dir, "anime-test.sqlite");
+
+  try {
+    writeFileSync(partial, "new backup");
+    writeFileSync(final, "existing backup");
+    const program = `import { publishBackup } from ${JSON.stringify(
+      new URL("../scripts/backup.mjs", import.meta.url).href,
+    )}; publishBackup(${JSON.stringify(partial)}, ${JSON.stringify(final)});`;
+    const result = spawnSync(process.execPath, ["--input-type=module", "--eval", program], {
+      encoding: "utf8",
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /EEXIST|file already exists/i);
+    assert.equal(readFileSync(final, "utf8"), "existing backup");
+    assert.equal(readFileSync(partial, "utf8"), "new backup");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("integrity failure removes the partial and publishes no final backup", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "anime-backup-integrity-"));
+  const partial = path.join(dir, ".partial-corrupt");
+  const final = path.join(dir, "anime-corrupt.sqlite");
+
+  try {
+    writeFileSync(partial, "not a sqlite database");
+    const program = `import { publishVerifiedBackup } from ${JSON.stringify(
+      new URL("../scripts/backup.mjs", import.meta.url).href,
+    )}; publishVerifiedBackup(${JSON.stringify(partial)}, ${JSON.stringify(final)});`;
+    const result = spawnSync(process.execPath, ["--input-type=module", "--eval", program], {
+      encoding: "utf8",
+    });
+    assert.notEqual(result.status, 0);
+    assert.equal(existsSync(partial), false);
+    assert.equal(existsSync(final), false);
+  } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
