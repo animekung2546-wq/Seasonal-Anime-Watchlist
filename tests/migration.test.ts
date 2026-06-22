@@ -38,28 +38,46 @@ test("migration creates anime and user_anime constraints", () => {
     db.prepare(`INSERT INTO anime
       (id, anilist_id, title_romaji, synced_at)
       VALUES ('anime-1', 1, 'Test Anime', 0)`).run();
+    db.prepare(`INSERT INTO "user"
+      (id, name, email, emailVerified, createdAt, updatedAt)
+      VALUES ('user-1', 'Test User', 'user@example.com', 0, 0, 0)`).run();
 
     const insertUserAnime = db.prepare(`INSERT INTO user_anime
       (id, user_id, anime_id, status, current_episode, score, created_at, updated_at)
-      VALUES (?, 'user-1', 'anime-1', ?, ?, ?, 0, 0)`);
+      VALUES (?, 'user-1', ?, ?, ?, ?, 0, 0)`);
 
-    assert.throws(() => insertUserAnime.run("invalid-status", "INVALID", 0, null));
-    assert.throws(() => insertUserAnime.run("negative-episode", "WATCHING", -1, null));
-    assert.throws(() => insertUserAnime.run("low-score", "WATCHING", 0, 0));
-    assert.throws(() => insertUserAnime.run("high-score", "WATCHING", 0, 11));
+    assert.throws(() => insertUserAnime.run("invalid-status", "anime-1", "INVALID", 0, null));
+    assert.throws(() => insertUserAnime.run("negative-episode", "anime-1", "WATCHING", -1, null));
+    assert.throws(() => insertUserAnime.run("low-score", "anime-1", "WATCHING", 0, 0));
+    assert.throws(() => insertUserAnime.run("high-score", "anime-1", "WATCHING", 0, 11));
     assert.throws(() =>
       db?.prepare(`INSERT INTO user_anime
         (id, user_id, anime_id, status, current_episode, score, created_at, updated_at)
         VALUES ('orphan', 'user-1', 'missing', 'WATCHING', 0, NULL, 0, 0)`).run(),
     );
-    assert.doesNotThrow(() => insertUserAnime.run("valid", "WATCHING", 0, null));
-    assert.throws(() => insertUserAnime.run("duplicate", "WATCHING", 1, null));
+    assert.throws(() =>
+      db?.prepare(`INSERT INTO user_anime
+        (id, user_id, anime_id, status, current_episode, score, created_at, updated_at)
+        VALUES ('missing-user', 'missing', 'anime-1', 'WATCHING', 0, NULL, 0, 0)`).run(),
+    );
+    assert.doesNotThrow(() => insertUserAnime.run("valid", "anime-1", "WATCHING", 0, null));
+    assert.throws(() => insertUserAnime.run("duplicate", "anime-1", "WATCHING", 1, null));
 
     db.prepare("DELETE FROM anime WHERE id = 'anime-1'").run();
     const cascaded = db
       .prepare("SELECT id FROM user_anime WHERE id = 'valid'")
       .get();
     assert.equal(cascaded, undefined);
+
+    db.prepare(`INSERT INTO anime
+      (id, anilist_id, title_romaji, synced_at)
+      VALUES ('anime-2', 2, 'Second Anime', 0)`).run();
+    insertUserAnime.run("owned", "anime-2", "WATCHING", 0, null);
+    db.prepare(`DELETE FROM "user" WHERE id = 'user-1'`).run();
+    const userCascade = db
+      .prepare("SELECT id FROM user_anime WHERE id = 'owned'")
+      .get();
+    assert.equal(userCascade, undefined);
   } finally {
     db?.close();
     rmSync(dir, { recursive: true, force: true });
@@ -118,6 +136,10 @@ test("migration rolls back all schema changes when a DDL statement fails", () =>
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'anime'")
       .get();
     assert.equal(animeTable, undefined);
+    const authTable = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'user'")
+      .get();
+    assert.equal(authTable, undefined);
   } finally {
     db?.close();
     rmSync(dir, { recursive: true, force: true });

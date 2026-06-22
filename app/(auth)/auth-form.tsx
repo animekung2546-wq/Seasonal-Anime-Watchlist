@@ -1,21 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { createInFlightGuard, publicAuthError } from "@/lib/auth-ui";
 
 type AuthFormProps = {
   mode: "login" | "register";
+  googleEnabled: boolean;
+  googleError?: boolean;
 };
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode, googleEnabled, googleError = false }: AuthFormProps) {
   const registering = mode === "register";
+  const guard = useRef(createInFlightGuard()).current;
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    googleError ? publicAuthError("google") : null,
+  );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!guard.acquire()) return;
     const formData = new FormData(event.currentTarget);
     const email = String(formData.get("email"));
     const password = String(formData.get("password"));
@@ -30,16 +37,18 @@ export function AuthForm({ mode }: AuthFormProps) {
         : await authClient.signIn.email({ email, password, callbackURL: "/" });
 
       if (result.error) {
-        setError(result.error.message ?? "Authentication failed. Please try again.");
+        setError(publicAuthError(registering ? "register" : "login", result.error));
       }
     } catch {
-      setError("Authentication failed. Please try again.");
+      setError(publicAuthError(registering ? "register" : "login"));
     } finally {
+      guard.release();
       setPending(false);
     }
   }
 
   async function handleGoogle() {
+    if (!guard.acquire()) return;
     setPending(true);
     setError(null);
 
@@ -47,14 +56,18 @@ export function AuthForm({ mode }: AuthFormProps) {
       const result = await authClient.signIn.social({
         provider: "google",
         callbackURL: "/",
+        errorCallbackURL: registering
+          ? "/register?authError=google"
+          : "/login?authError=google",
       });
 
       if (result.error) {
-        setError(result.error.message ?? "Google sign-in failed. Please try again.");
-        setPending(false);
+        setError(publicAuthError("google", result.error));
       }
     } catch {
-      setError("Google sign-in failed. Please try again.");
+      setError(publicAuthError("google"));
+    } finally {
+      guard.release();
       setPending(false);
     }
   }
@@ -129,18 +142,23 @@ export function AuthForm({ mode }: AuthFormProps) {
           </button>
         </form>
 
-        <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wider text-zinc-500">
-          <span className="h-px flex-1 bg-zinc-800" /> or <span className="h-px flex-1 bg-zinc-800" />
-        </div>
+        {googleEnabled && (
+          <>
+            <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wider text-zinc-500">
+              <span className="h-px flex-1 bg-zinc-800" /> or{" "}
+              <span className="h-px flex-1 bg-zinc-800" />
+            </div>
 
-        <button
-          className="w-full rounded-lg border border-zinc-700 px-4 py-2.5 font-medium hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-400 disabled:cursor-not-allowed disabled:opacity-60"
-          type="button"
-          onClick={handleGoogle}
-          disabled={pending}
-        >
-          Continue with Google
-        </button>
+            <button
+              className="w-full rounded-lg border border-zinc-700 px-4 py-2.5 font-medium hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-400 disabled:cursor-not-allowed disabled:opacity-60"
+              type="button"
+              onClick={handleGoogle}
+              disabled={pending}
+            >
+              Continue with Google
+            </button>
+          </>
+        )}
 
         <p className="mt-6 text-center text-sm text-zinc-400">
           {registering ? "Already have an account?" : "New here?"}{" "}

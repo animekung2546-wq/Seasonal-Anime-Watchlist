@@ -12,6 +12,8 @@ try {
   db.pragma("foreign_keys = ON");
   db.transaction(() => {
     db.exec(`
+      -- This bootstrap schema matches pinned Better Auth 1.6.20. A Better Auth
+      -- upgrade must ship a reviewed, versioned migration before deployment.
       CREATE TABLE IF NOT EXISTS "user" (
         "id" TEXT NOT NULL PRIMARY KEY,
         "name" TEXT NOT NULL,
@@ -82,7 +84,7 @@ try {
 
       CREATE TABLE IF NOT EXISTS user_anime (
         id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL,
+        user_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
         anime_id TEXT NOT NULL REFERENCES anime(id) ON DELETE CASCADE,
         status TEXT NOT NULL CHECK(status IN ('PLANNING', 'WATCHING', 'COMPLETED', 'ON_HOLD', 'DROPPED')),
         current_episode INTEGER NOT NULL DEFAULT 0 CHECK(current_episode >= 0),
