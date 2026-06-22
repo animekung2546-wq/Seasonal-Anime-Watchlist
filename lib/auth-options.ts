@@ -16,16 +16,18 @@ export const accountSecurityPolicy: NonNullable<BetterAuthOptions["account"]> = 
 
 export function resolveAuthEnvironment(environment: AuthEnvironment) {
   const production = environment.NODE_ENV === "production";
+  const productionBuild = environment.NEXT_PHASE === "phase-production-build";
+  const runtimeProduction = production && !productionBuild;
   const secret = environment.BETTER_AUTH_SECRET?.trim();
   const baseURL = environment.BETTER_AUTH_URL?.trim();
 
-  if (production && !secret) {
+  if (runtimeProduction && !secret) {
     throw new Error("BETTER_AUTH_SECRET is required in production");
   }
-  if (production && secret && secret.length < 32) {
+  if (runtimeProduction && secret && secret.length < 32) {
     throw new Error("BETTER_AUTH_SECRET must be at least 32 characters in production");
   }
-  if (production && !baseURL) {
+  if (runtimeProduction && !baseURL) {
     throw new Error("BETTER_AUTH_URL is required in production");
   }
   if (baseURL) {

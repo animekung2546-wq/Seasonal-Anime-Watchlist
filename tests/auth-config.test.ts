@@ -93,3 +93,21 @@ test("production requires a secret and an absolute HTTP(S) auth URL", () => {
   assert.equal(config.secret, "0123456789abcdef0123456789abcdef");
   assert.equal(config.baseURL, "https://example.com");
 });
+
+test("production build phase can compile without runtime auth secrets", () => {
+  assert.doesNotThrow(() =>
+    resolveAuthEnvironment({
+      NODE_ENV: "production",
+      NEXT_PHASE: "phase-production-build",
+    }),
+  );
+
+  assert.throws(
+    () =>
+      resolveAuthEnvironment({
+        NODE_ENV: "production",
+        NEXT_PHASE: "phase-production-server",
+      }),
+    /BETTER_AUTH_SECRET/,
+  );
+});

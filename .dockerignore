@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+.worktrees
+data
+*.sqlite
+*.sqlite-*
+.env*
+!.env.example
+npm-debug.log*
