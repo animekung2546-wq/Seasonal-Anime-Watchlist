@@ -1,4 +1,4 @@
-export type ActionResult = { error: string };
+export type ActionResult = { error: string; message?: string };
 
 export function textField(formData: FormData, name: string): string {
   const value = formData.get(name);

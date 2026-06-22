@@ -1,0 +1,20 @@
+import { headers } from "next/headers";
+
+import { GoogleLinkButton } from "@/app/components/google-link-button";
+import { ProfileForm } from "@/app/components/profile-form";
+import { auth } from "@/lib/auth";
+import { isGoogleAuthEnabled } from "@/lib/auth-options";
+import { canLinkGoogle } from "@/lib/profile";
+import { requireUser } from "@/lib/session";
+
+export default async function ProfilePage() {
+  const user = await requireUser();
+  let providerIds: string[] | null = null;
+  try {
+    const accounts = await auth.api.listUserAccounts({ headers: await headers() });
+    providerIds = accounts.map((account) => account.providerId);
+  } catch { /* Do not offer linking when account state cannot be verified. */ }
+  const methods = providerIds?.map((provider) => provider === "credential" ? "อีเมลและรหัสผ่าน" : provider === "google" ? "Google" : provider) ?? [];
+  const showGoogleLink = providerIds !== null && canLinkGoogle(isGoogleAuthEnabled(), providerIds);
+  return <div className="profile-shell"><header className="catalog-heading"><p className="eyebrow">ACCOUNT / PRIVATE</p><h1>โปรไฟล์<br /><em>ของคุณ</em></h1><p>ปรับชื่อและรูปที่ใช้ในโต๊ะติดตามส่วนตัวของคุณ</p></header><section className="profile-panel" aria-labelledby="profile-details"><h2 id="profile-details">ข้อมูลบัญชี</h2><ProfileForm email={user.email} displayName={user.name} imageUrl={user.image ?? ""} /></section><section className="profile-panel" aria-labelledby="login-methods"><h2 id="login-methods">วิธีเข้าสู่ระบบ</h2>{methods.length ? <ul>{methods.map((method) => <li key={method}>{method}</li>)}</ul> : <p>ไม่สามารถตรวจสอบวิธีเข้าสู่ระบบได้ในขณะนี้</p>}{showGoogleLink && <div className="google-link"><p>การเชื่อมบัญชีเป็นการกระทำโดยชัดแจ้ง คุณต้องพิสูจน์ว่าควบคุมทั้งบัญชีที่ล็อกอินอยู่และ Google ที่ใช้อีเมลเดียวกัน ระบบจะไม่เชื่อมให้อัตโนมัติ</p><GoogleLinkButton /></div>}</section></div>;
+}

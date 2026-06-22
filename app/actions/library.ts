@@ -34,7 +34,7 @@ export async function addAnimeAction(formData: FormData): Promise<ActionResult> 
     const snapshot = await getAnimeById(anilistId);
     const item = addAnime(db, user.id, snapshot);
     revalidateLibrary(item.animeId);
-    return { error: "" };
+    return { error: "", message: "บันทึกแล้ว" };
   } catch (error) {
     return publicActionError(error);
   }
@@ -51,7 +51,7 @@ export async function updateProgressAction(formData: FormData): Promise<ActionRe
       integerField(formData, "episode"),
     );
     revalidateLibrary(item.animeId);
-    return { error: "" };
+    return { error: "", message: "บันทึกตอนแล้ว" };
   } catch (error) {
     return publicActionError(error);
   }
@@ -75,7 +75,7 @@ export async function updateStatusAction(formData: FormData): Promise<ActionResu
       textField(formData, "status"),
     );
     revalidateLibrary(item.animeId);
-    return { error: "" };
+    return { error: "", message: "บันทึกสถานะแล้ว" };
   } catch (error) {
     return publicActionError(error);
   }
@@ -93,7 +93,7 @@ export async function updateScoreAction(formData: FormData): Promise<ActionResul
       rawScore === "" ? null : integerField(formData, "score"),
     );
     revalidateLibrary(item.animeId);
-    return { error: "" };
+    return { error: "", message: "บันทึกคะแนนแล้ว" };
   } catch (error) {
     return publicActionError(error);
   }
@@ -111,8 +111,20 @@ export async function updatePrivateNoteAction(formData: FormData): Promise<Actio
       rawNote === "" ? null : rawNote,
     );
     revalidateLibrary(item.animeId);
-    return { error: "" };
+    return { error: "", message: "บันทึกโน้ตส่วนตัวแล้ว" };
   } catch (error) {
     return publicActionError(error);
   }
+}
+
+export async function updateStatusStateAction(_state: ActionResult, formData: FormData) {
+  return updateStatusAction(formData);
+}
+
+export async function updateScoreStateAction(_state: ActionResult, formData: FormData) {
+  return updateScoreAction(formData);
+}
+
+export async function updatePrivateNoteStateAction(_state: ActionResult, formData: FormData) {
+  return updatePrivateNoteAction(formData);
 }

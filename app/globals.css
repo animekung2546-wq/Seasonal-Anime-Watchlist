@@ -192,6 +192,38 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .library-copy dt, .library-copy dd { margin: 0; }
 .library-copy dd { color: var(--paper); font-family: var(--font-geist-mono); text-align: right; }
 
+.detail-shell, .profile-shell { padding: clamp(3rem, 7vw, 6rem) 0 6rem; }
+.detail-hero { display: grid; grid-template-columns: minmax(15rem, 24rem) minmax(0, 1fr); gap: clamp(2rem, 6vw, 6rem); align-items: end; }
+.detail-cover { overflow: hidden; aspect-ratio: 2 / 3; background: var(--surface); }
+.detail-cover img { width: 100%; height: 100%; object-fit: cover; }
+.detail-heading h1 { max-width: 12ch; margin: 0; font-size: clamp(3rem, 8vw, 7rem); line-height: .88; letter-spacing: -.065em; }
+.detail-alt-title, .detail-meta { color: var(--muted); }
+.detail-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 3rem 0 1rem; border-top: 1px solid var(--line); }
+.detail-stats div { padding: 1rem 0; border-bottom: 1px solid var(--line); }
+.detail-stats dt { color: var(--sage); font: 600 .68rem var(--font-geist-mono); letter-spacing: .1em; text-transform: uppercase; }
+.detail-stats dd { margin: .4rem 0 0; }
+.detail-editor { margin-top: clamp(3rem, 8vw, 7rem); }
+.detail-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); }
+.detail-form { display: flex; min-width: 0; flex-direction: column; gap: .75rem; padding: 1.4rem; background: var(--surface); }
+.detail-form label { color: var(--sage); font: 600 .68rem var(--font-geist-mono); letter-spacing: .1em; text-transform: uppercase; }
+.detail-form :where(input:not([type="hidden"]), select, textarea), .profile-form input { min-height: 44px; padding: .65rem; color: var(--paper); border: 1px solid var(--line); border-radius: 0; background: var(--ink); font: inherit; }
+.detail-form textarea { resize: vertical; }
+.detail-form :where(input, select, textarea):focus-visible, .profile-form input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.detail-form button, .profile-form button, .google-link button { min-height: 44px; padding: .65rem 1rem; cursor: pointer; color: var(--paper); border: 1px solid var(--paper); background: transparent; font-weight: 650; }
+.detail-form button:hover:not(:disabled), .profile-form button:hover:not(:disabled), .google-link button:hover:not(:disabled) { background: var(--coral-dark); }
+.detail-form button:disabled, .profile-form button:disabled, .google-link button:disabled { cursor: wait; color: var(--muted); }
+.note-form { grid-column: 1 / -1; }
+.form-hint, .form-feedback { min-height: 1.2rem; margin: 0; color: var(--muted); font-size: .75rem; line-height: 1.5; }
+.form-feedback { color: #a9c3aa; }
+.form-feedback.error { color: var(--focus); }
+.profile-shell { max-width: 58rem; }
+.profile-panel { margin-top: 1px; padding: clamp(1.5rem, 4vw, 3rem); background: var(--surface); }
+.profile-panel h2 { margin-top: 0; }
+.profile-form { display: grid; gap: 1rem; }
+.profile-form .field { padding: 0; }
+.profile-panel li { margin-block: .5rem; }
+.google-link { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); line-height: 1.7; }
+
 @keyframes card-in { from { opacity: 0; transform: translateY(12px); } }
 
 @media (max-width: 780px) {
@@ -208,6 +240,11 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .catalog-submit, .clear-filters { min-height: 54px; }
   .result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .library-grid { grid-template-columns: 1fr; }
+  .detail-hero { grid-template-columns: minmax(9rem, 35%) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+  .detail-heading h1 { font-size: clamp(2.2rem, 8vw, 4rem); }
+  .detail-stats { grid-template-columns: 1fr; margin-top: 1.5rem; }
+  .detail-form-grid { grid-template-columns: 1fr; }
+  .note-form { grid-column: auto; }
 }
 
 @media (max-width: 520px) {
@@ -229,6 +266,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .catalog-submit, .clear-filters { padding-inline: .7rem; }
   .result-copy { min-height: 16rem; padding: .9rem; }
   .library-card { grid-template-columns: 7.5rem minmax(0, 1fr); }
+  .detail-hero { grid-template-columns: 1fr; }
+  .detail-cover { width: min(70vw, 18rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {
