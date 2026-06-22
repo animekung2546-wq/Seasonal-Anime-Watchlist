@@ -51,7 +51,28 @@ docker run --name anime-tracker --restart unless-stopped \
   seasonal-anime-tracker
 ```
 
-Terminate TLS and apply normal request limits at a reverse proxy. On Railway, use the same environment variables, mount persistent storage at `/data`, and set replicas to `1`.
+For a VPS bind mount, prepare the host directory for the image's non-root UID/GID before starting it:
+
+```sh
+sudo install -d -m 0700 -o 1001 -g 1001 /srv/anime-tracker/data
+docker run --name anime-tracker --restart unless-stopped \
+  -p 3000:3000 -v /srv/anime-tracker/data:/data \
+  -e BETTER_AUTH_URL=https://anime.example.com \
+  -e BETTER_AUTH_SECRET=replace-with-generated-32-byte-secret \
+  seasonal-anime-tracker
+```
+
+Terminate TLS and apply normal request limits at a reverse proxy.
+
+On Railway, use the same environment variables, attach the persistent volume at `/data`, and set replicas to `1`. Before accepting traffic, open the service shell and verify the mounted volume as the application user:
+
+```sh
+id # must report uid=1001 gid=1001
+test -w /data
+touch /data/.write-test && rm /data/.write-test
+```
+
+If that fails, stop the service and run a one-off bootstrap container from the same image as root with `install -d -m 0700 -o 1001 -g 1001 /data`, then restart the normal non-root service and repeat the write test. Do not work around volume ownership by running the application as root.
 
 Better Auth is pinned to `1.6.20`, and `scripts/migrate.mjs` contains the schema reviewed for that version. Do not upgrade Better Auth until its schema changes have been reviewed and shipped as a reproducible, versioned migration.
 
@@ -64,7 +85,7 @@ DATABASE_PATH=/data/anime.sqlite BACKUP_DIR=/mnt/offsite/anime npm run db:backup
 npm run db:backup -- /data/anime.sqlite /mnt/offsite/anime
 ```
 
-The command creates a timestamped `.sqlite` file and prints its full path. Schedule it daily with cron or the platform scheduler, writing to a separately mounted off-volume filesystem that is subsequently copied to object storage. Keeping 7 daily, 4 weekly, and 6 monthly backups is a reasonable starting policy; adjust it to your recovery requirements and periodically test restores.
+The command atomically reserves a timestamped `.sqlite` name with a cryptographically random suffix, refuses collisions, and prints its full path. Schedule it daily with cron or the platform scheduler, writing to a separately mounted off-volume filesystem that is subsequently copied to object storage. Keeping 7 daily, 4 weekly, and 6 monthly backups is a reasonable starting policy; adjust it to your recovery requirements and periodically test restores.
 
 Example daily cron entry:
 
@@ -74,11 +95,31 @@ Example daily cron entry:
 
 ### Restore
 
-1. Stop the application so no process has the live database open.
+1. Stop the application and confirm no process has the SQLite database open.
 2. Choose and verify an actual timestamped backup from off-volume storage.
-3. Preserve the current `/data/anime.sqlite` separately, then copy the chosen backup to `/data/anime.sqlite`. This destructive operator step is intentionally not automated.
-4. Run `DATABASE_PATH=/data/anime.sqlite npm run db:migrate`.
-5. Start the application and verify sign-in, library data, and a normal read/write operation.
+3. Create a uniquely named recovery directory on the same volume. Preserve the complete live SQLite set—main database, `-wal`, and `-shm`—together. Move each file only if it exists:
+
+   ```sh
+   recovery=/data/recovery-$(date -u +%Y%m%dT%H%M%SZ)
+   install -d -m 0700 "$recovery"
+   for file in /data/anime.sqlite /data/anime.sqlite-wal /data/anime.sqlite-shm; do
+     [ ! -e "$file" ] || mv "$file" "$recovery/"
+   done
+   ```
+
+4. Confirm the main path and stale sidecars are absent, then copy—not move—the selected backup to `/data/anime.sqlite` and set ownership to `1001:1001`:
+
+   ```sh
+   test ! -e /data/anime.sqlite
+   test ! -e /data/anime.sqlite-wal
+   test ! -e /data/anime.sqlite-shm
+   sudo install -m 0600 -o 1001 -g 1001 /mnt/offsite/anime/anime-CHOSEN.sqlite /data/anime.sqlite
+   ```
+
+   This operator-controlled step is intentionally not automated. Substitute the verified, actual backup path; never use a wildcard that might select the wrong snapshot.
+5. Run `DATABASE_PATH=/data/anime.sqlite npm run db:migrate` as UID/GID `1001`, start the application, and verify sign-in, expected library records, and a normal read/write operation.
+
+To roll back a failed restore, stop the application again, preserve the failed main/`-wal`/`-shm` set in a different directory using the same loop, confirm all three live paths are absent, and move each file from the original recovery directory back to `/data`. Start the application and repeat verification. Never combine sidecars from one database state with a different main database, and never overwrite the preserved recovery copy.
 
 ## Checks
 

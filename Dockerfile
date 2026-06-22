@@ -30,4 +30,4 @@ USER nextjs
 EXPOSE 3000
 VOLUME ["/data"]
 
-CMD ["sh", "-c", "npm run db:migrate && exec npm start"]
+CMD ["sh", "-c", "npm run db:migrate && exec node node_modules/next/dist/bin/next start"]

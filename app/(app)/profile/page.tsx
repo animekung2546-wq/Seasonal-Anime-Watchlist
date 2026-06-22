@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { GoogleLinkButton } from "@/app/components/google-link-button";
 import { ProfileForm } from "@/app/components/profile-form";
-import { auth } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 import { isGoogleAuthEnabled } from "@/lib/auth-options";
 import { canLinkGoogle, hasGoogleLinkError } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
@@ -15,7 +15,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const googleLinkError = hasGoogleLinkError(await searchParams);
   let providerIds: string[] | null = null;
   try {
-    const accounts = await auth.api.listUserAccounts({ headers: await headers() });
+    const accounts = await getAuth().api.listUserAccounts({ headers: await headers() });
     providerIds = accounts.map((account) => account.providerId);
   } catch { /* Do not offer linking when account state cannot be verified. */ }
   const methods = providerIds?.map((provider) => provider === "credential" ? "อีเมลและรหัสผ่าน" : provider === "google" ? "Google" : "บัญชีภายนอก") ?? [];

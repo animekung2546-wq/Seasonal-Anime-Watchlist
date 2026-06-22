@@ -2,11 +2,13 @@ import "server-only";
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
-import { auth } from "./auth";
+import { getAuth } from "./auth";
 
 export async function requireUser() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  await connection();
+  const session = await getAuth().api.getSession({ headers: await headers() });
 
   if (!session) {
     redirect("/login");

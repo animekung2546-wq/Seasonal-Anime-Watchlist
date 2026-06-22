@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 
 import { signOutAction } from "@/app/actions/account";
-import { auth } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 
 const appLinks = [
   ["แดชบอร์ด", "/"],
@@ -12,7 +13,8 @@ const appLinks = [
 ] as const;
 
 export async function AppNav() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  await connection();
+  const session = await getAuth().api.getSession({ headers: await headers() });
 
   return (
     <nav className="app-nav" aria-label="เมนูหลัก">

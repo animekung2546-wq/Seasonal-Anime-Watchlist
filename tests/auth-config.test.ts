@@ -7,6 +7,7 @@ import {
   createAuthOptions,
   resolveAuthEnvironment,
 } from "../lib/auth-options";
+import { createAuthGetter } from "../lib/auth-runtime";
 
 test("auth policy encrypts OAuth tokens and disables implicit linking", () => {
   assert.equal(accountSecurityPolicy.encryptOAuthTokens, true);
@@ -94,20 +95,23 @@ test("production requires a secret and an absolute HTTP(S) auth URL", () => {
   assert.equal(config.baseURL, "https://example.com");
 });
 
-test("production build phase can compile without runtime auth secrets", () => {
-  assert.doesNotThrow(() =>
-    resolveAuthEnvironment({
-      NODE_ENV: "production",
-      NEXT_PHASE: "phase-production-build",
-    }),
-  );
-
+test("NEXT_PHASE cannot bypass production auth validation", () => {
   assert.throws(
     () =>
       resolveAuthEnvironment({
         NODE_ENV: "production",
-        NEXT_PHASE: "phase-production-server",
+        NEXT_PHASE: "phase-production-build",
       }),
     /BETTER_AUTH_SECRET/,
   );
+});
+
+test("auth construction is lazy but validates on the first runtime use", () => {
+  const getAuth = createAuthGetter(null as unknown as Database.Database, () => ({
+    NODE_ENV: "production",
+    NEXT_PHASE: "phase-production-build",
+  }));
+
+  assert.equal(typeof getAuth, "function");
+  assert.throws(() => getAuth(), /BETTER_AUTH_SECRET/);
 });

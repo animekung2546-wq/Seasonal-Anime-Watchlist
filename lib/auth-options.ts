@@ -2,7 +2,7 @@ import type { BetterAuthOptions } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import type Database from "better-sqlite3";
 
-type AuthEnvironment = Record<string, string | undefined>;
+export type AuthEnvironment = Record<string, string | undefined>;
 
 export const accountSecurityPolicy: NonNullable<BetterAuthOptions["account"]> = {
   encryptOAuthTokens: true,
@@ -16,18 +16,16 @@ export const accountSecurityPolicy: NonNullable<BetterAuthOptions["account"]> = 
 
 export function resolveAuthEnvironment(environment: AuthEnvironment) {
   const production = environment.NODE_ENV === "production";
-  const productionBuild = environment.NEXT_PHASE === "phase-production-build";
-  const runtimeProduction = production && !productionBuild;
   const secret = environment.BETTER_AUTH_SECRET?.trim();
   const baseURL = environment.BETTER_AUTH_URL?.trim();
 
-  if (runtimeProduction && !secret) {
+  if (production && !secret) {
     throw new Error("BETTER_AUTH_SECRET is required in production");
   }
-  if (runtimeProduction && secret && secret.length < 32) {
+  if (production && secret && secret.length < 32) {
     throw new Error("BETTER_AUTH_SECRET must be at least 32 characters in production");
   }
-  if (runtimeProduction && !baseURL) {
+  if (production && !baseURL) {
     throw new Error("BETTER_AUTH_URL is required in production");
   }
   if (baseURL) {
