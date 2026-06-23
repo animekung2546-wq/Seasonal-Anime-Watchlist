@@ -9,9 +9,12 @@ export type AnimeSnapshot = {
   seasonYear: number | null;
   format: string | null;
   airingStatus: string | null;
+  nextAiringEpisode: number | null;
 };
 
-type SearchVariables = {
+export type SearchVariables = {
+  page: number;
+  perPage: number;
   search?: string;
   season?: string;
   seasonYear?: number;
@@ -32,20 +35,25 @@ type AniListMedia = {
   seasonYear: number | null;
   format: string | null;
   status: string | null;
+  nextAiringEpisode?: { episode: number } | null;
 };
 
 type AniListResponse = {
   data: {
     Page: {
       media: AniListMedia[];
+      pageInfo: { hasNextPage: boolean };
     };
   };
 };
 
 const endpoint = "https://graphql.anilist.co";
 const unavailable = "AniList unavailable";
-const query = `query($search: String, $season: MediaSeason, $seasonYear: Int, $format: MediaFormat, $status: MediaStatus) {
-  Page(perPage: 24) {
+export type AnimeSearchPage = { results: AnimeSnapshot[]; hasNextPage: boolean };
+
+const query = `query($page: Int!, $perPage: Int!, $search: String, $season: MediaSeason, $seasonYear: Int, $format: MediaFormat, $status: MediaStatus) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo { hasNextPage }
     media(type: ANIME, search: $search, season: $season, seasonYear: $seasonYear, format: $format, status: $status) {
       id
       title { romaji english native }
@@ -55,6 +63,7 @@ const query = `query($search: String, $season: MediaSeason, $seasonYear: Int, $f
       seasonYear
       format
       status
+      nextAiringEpisode { episode }
     }
   }
 }`;
@@ -68,6 +77,7 @@ const detailQuery = `query($id: Int!) {
     seasonYear
     format
     status
+    nextAiringEpisode { episode }
   }
 }`;
 
@@ -79,12 +89,13 @@ function isNullableInteger(value: unknown): value is number | null {
   return value === null || Number.isSafeInteger(value);
 }
 
-function isMedia(value: unknown): value is AniListMedia {
+function isMedia(value: unknown, requireAiringProgress = false): value is AniListMedia {
   if (typeof value !== "object" || value === null) return false;
 
   const media = value as Record<string, unknown>;
   const title = media.title;
   const coverImage = media.coverImage;
+  const nextAiringEpisode = media.nextAiringEpisode;
 
   return (
     Number.isSafeInteger(media.id) &&
@@ -103,7 +114,11 @@ function isMedia(value: unknown): value is AniListMedia {
     isNullableString(media.season) &&
     isNullableInteger(media.seasonYear) &&
     isNullableString(media.format) &&
-    isNullableString(media.status)
+    isNullableString(media.status) &&
+    ((!requireAiringProgress && nextAiringEpisode === undefined) || nextAiringEpisode === null ||
+      (typeof nextAiringEpisode === "object" &&
+        Number.isSafeInteger((nextAiringEpisode as Record<string, unknown>).episode) &&
+        ((nextAiringEpisode as Record<string, unknown>).episode as number) > 0))
   );
 }
 
@@ -117,8 +132,11 @@ function parseResponse(value: unknown): AniListResponse | null {
   const page = (data as Record<string, unknown>).Page;
   if (typeof page !== "object" || page === null) return null;
   const media = (page as Record<string, unknown>).media;
+  const pageInfo = (page as Record<string, unknown>).pageInfo;
 
-  return Array.isArray(media) && media.every(isMedia)
+  return typeof pageInfo === "object" && pageInfo !== null &&
+    typeof (pageInfo as Record<string, unknown>).hasNextPage === "boolean" &&
+    Array.isArray(media) && media.every((item) => isMedia(item, true))
     ? (value as AniListResponse)
     : null;
 }
@@ -135,13 +153,14 @@ function toSnapshot(item: AniListMedia): AnimeSnapshot {
     seasonYear: item.seasonYear,
     format: item.format,
     airingStatus: item.status,
+    nextAiringEpisode: item.nextAiringEpisode?.episode ?? null,
   };
 }
 
-export async function searchAnime(
+export async function searchAnimePage(
   variables: SearchVariables,
   fetcher: typeof fetch = fetch,
-): Promise<AnimeSnapshot[]> {
+): Promise<AnimeSearchPage> {
   try {
     const response = await fetcher(endpoint, {
       method: "POST",
@@ -158,10 +177,20 @@ export async function searchAnime(
     const body = parseResponse(await response.json());
     if (body === null) throw new Error(unavailable);
 
-    return body.data.Page.media.map(toSnapshot);
+    return {
+      results: body.data.Page.media.map(toSnapshot),
+      hasNextPage: body.data.Page.pageInfo.hasNextPage,
+    };
   } catch {
     throw new Error(unavailable);
   }
+}
+
+export async function searchAnime(
+  variables: Omit<SearchVariables, "page" | "perPage">,
+  fetcher: typeof fetch = fetch,
+): Promise<AnimeSnapshot[]> {
+  return (await searchAnimePage({ page: 1, perPage: 24, ...variables }, fetcher)).results;
 }
 
 export async function getAnimeById(

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getAnimeById, searchAnime } from "../lib/anilist";
+import { getAnimeById, searchAnime, searchAnimePage } from "../lib/anilist";
 
 const validMedia = {
   id: 154587,
@@ -15,6 +15,7 @@ const validMedia = {
   seasonYear: 2023,
   format: "TV",
   status: "FINISHED",
+  nextAiringEpisode: null,
 };
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -26,7 +27,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 test("maps AniList media fields to an AnimeSnapshot", async () => {
   const fakeFetch = async () =>
-    jsonResponse({ data: { Page: { media: [validMedia] } } });
+    jsonResponse({ data: { Page: { pageInfo: { hasNextPage: false }, media: [validMedia] } } });
 
   const result = await searchAnime(
     { search: "Frieren", season: "FALL", seasonYear: 2023 },
@@ -45,6 +46,7 @@ test("maps AniList media fields to an AnimeSnapshot", async () => {
       seasonYear: 2023,
       format: "TV",
       airingStatus: "FINISHED",
+      nextAiringEpisode: null,
     },
   ]);
 });
@@ -54,6 +56,7 @@ test("maps optional AniList media fields to null", async () => {
     jsonResponse({
       data: {
         Page: {
+          pageInfo: { hasNextPage: false },
           media: [
             {
               ...validMedia,
@@ -82,7 +85,47 @@ test("maps optional AniList media fields to null", async () => {
     seasonYear: null,
     format: null,
     airingStatus: null,
+    nextAiringEpisode: null,
   });
+});
+
+test("returns a typed AniList page with airing progress", async () => {
+  const calls: Array<RequestInit | undefined> = [];
+  const fakeFetch = async (_input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push(init);
+    return jsonResponse({
+      data: {
+        Page: {
+          pageInfo: { hasNextPage: true },
+          media: [{ ...validMedia, nextAiringEpisode: { episode: 12 } }],
+        },
+      },
+    });
+  };
+
+  const result = await searchAnimePage(
+    { page: 2, perPage: 24, status: "RELEASING" },
+    fakeFetch as typeof fetch,
+  );
+
+  assert.equal(result.hasNextPage, true);
+  assert.equal(result.results[0].nextAiringEpisode, 12);
+  const request = JSON.parse(String(calls[0]?.body)) as { variables: unknown };
+  assert.deepEqual(request.variables, { page: 2, perPage: 24, status: "RELEASING" });
+});
+
+test("rejects malformed pagination and airing progress", async () => {
+  const malformedBodies: unknown[] = [
+    { data: { Page: { media: [validMedia] } } },
+    { data: { Page: { pageInfo: { hasNextPage: "yes" }, media: [validMedia] } } },
+    { data: { Page: { pageInfo: { hasNextPage: false }, media: [{ ...validMedia, nextAiringEpisode: { episode: 0 } }] } } },
+  ];
+  for (const body of malformedBodies) {
+    await assert.rejects(
+      searchAnimePage({ page: 1, perPage: 24 }, (async () => jsonResponse(body)) as typeof fetch),
+      new Error("AniList unavailable"),
+    );
+  }
 });
 
 test("fetches one authoritative anime snapshot by AniList ID", async () => {
@@ -136,7 +179,7 @@ test("sends one POST request with JSON variables and an 8-second timeout signal"
   const calls: Array<{ input: RequestInfo | URL; init?: RequestInit }> = [];
   const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     calls.push({ input, init });
-    return jsonResponse({ data: { Page: { media: [] } } });
+    return jsonResponse({ data: { Page: { pageInfo: { hasNextPage: false }, media: [] } } });
   };
   const variables = {
     search: "Frieren",
@@ -160,8 +203,8 @@ test("sends one POST request with JSON variables and an 8-second timeout signal"
     query: string;
     variables: typeof variables;
   };
-  assert.deepEqual(request.variables, variables);
-  assert.match(request.query, /Page\(perPage:\s*24\)/);
+  assert.deepEqual(request.variables, { page: 1, perPage: 24, ...variables });
+  assert.match(request.query, /Page\(page:\s*\$page,\s*perPage:\s*\$perPage\)/);
   assert.match(request.query, /media\(type:\s*ANIME/);
   assert.match(request.query, /\$format:\s*MediaFormat/);
   assert.match(request.query, /\$status:\s*MediaStatus/);
@@ -192,10 +235,10 @@ test("normalizes malformed or missing response data", async () => {
     {},
     { data: null },
     { data: { Page: {} } },
-    { data: { Page: { media: "not-an-array" } } },
-    { data: { Page: { media: [{ ...validMedia, id: "154587" }] } } },
-    { data: { Page: { media: [{ ...validMedia, title: null }] } } },
-    { data: { Page: { media: [{ ...validMedia, title: { romaji: "" } }] } } },
+    { data: { Page: { pageInfo: { hasNextPage: false }, media: "not-an-array" } } },
+    { data: { Page: { pageInfo: { hasNextPage: false }, media: [{ ...validMedia, id: "154587" }] } } },
+    { data: { Page: { pageInfo: { hasNextPage: false }, media: [{ ...validMedia, title: null }] } } },
+    { data: { Page: { pageInfo: { hasNextPage: false }, media: [{ ...validMedia, title: { romaji: "" } }] } } },
   ];
 
   for (const body of malformedBodies) {
