@@ -9,9 +9,15 @@ type ActiveNavLinkProps = {
   children: React.ReactNode;
 };
 
+export function isActivePath(pathname: string, href: string) {
+  return href === "/"
+    ? pathname === "/"
+    : pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function ActiveNavLink({ href, children }: ActiveNavLinkProps) {
   const pathname = usePathname();
-  const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+  const active = isActivePath(pathname, href);
 
   return (
     <Link href={href} aria-current={active ? "page" : undefined}>
