@@ -7,6 +7,8 @@ const files = {
   discoverForm: new URL("../app/components/discover-form.tsx", import.meta.url),
   library: new URL("../app/(app)/library/page.tsx", import.meta.url),
   add: new URL("../app/components/add-anime-button.tsx", import.meta.url),
+  grid: new URL("../app/components/discover-grid.tsx", import.meta.url),
+  poster: new URL("../app/components/discover-poster.tsx", import.meta.url),
 };
 
 test("discover form persists supported format and airing status filters", () => {
@@ -21,6 +23,24 @@ test("discover form persists supported format and airing status filters", () => 
   }
   assert.match(source, /defaultValue=\{format\}/);
   assert.match(source, /defaultValue=\{airingStatus\}/);
+});
+
+test("discover uses an accessible infinite grid with retry and deduplication", () => {
+  const page = readFileSync(files.discover, "utf8");
+  const grid = readFileSync(files.grid, "utf8");
+  assert.match(page, /<DiscoverGrid/);
+  assert.match(grid, /IntersectionObserver/);
+  assert.match(grid, /new Map/);
+  assert.match(grid, /anilistId/);
+  assert.match(grid, /aria-live="polite"/);
+  assert.match(grid, /ลองโหลดอีกครั้ง/);
+});
+
+test("discover posters distinguish private progress from airing metadata", () => {
+  const poster = readFileSync(files.poster, "utf8");
+  assert.match(poster, /private-progress-badge/);
+  assert.match(poster, /formatAiringProgress/);
+  assert.match(poster, /AddAnimeButton/);
 });
 
 test("private catalog pages authenticate and await Next 16 search parameters", () => {
@@ -50,5 +70,5 @@ test("invalid catalog filters retain a visible correction path", () => {
 
 test("invalid discover filters return before AniList is fetched", () => {
   const source = readFileSync(files.discover, "utf8");
-  assert.ok(source.indexOf("if (!parsed.ok)") < source.indexOf("loadDiscoverResults(parsed.value)"));
+  assert.ok(source.indexOf("if (!parsed.ok)") < source.indexOf("loadDiscoverResults("));
 });

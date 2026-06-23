@@ -222,6 +222,11 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .result-cover img, .library-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform 300ms ease; }
 .cinema-poster-card:hover .result-cover img, .library-poster-card:hover .library-cover img { transform: scale(1.025); }
 .result-cover .cover-fallback, .library-cover .cover-fallback { min-height: 100%; }
+.private-progress-badge { position: absolute; z-index: 2; top: .75rem; right: .75rem; padding: .42rem .55rem; color: var(--ink); background: var(--coral); font: 700 .68rem var(--font-geist-mono); }
+.saved-title { min-height: 44px; display: flex; align-items: center; margin: auto 0 0; padding-top: 1rem; color: var(--sage); font-weight: 700; }
+.discover-grid-status { display: flex; min-height: 88px; align-items: center; justify-content: center; gap: 1rem; color: var(--muted); text-align: center; }
+.discover-grid-status button { min-height: 44px; padding: 0 1rem; cursor: pointer; color: var(--paper); border: 1px solid var(--coral); background: transparent; }
+.discover-grid-status button:hover { color: var(--ink); background: var(--coral); }
 .result-copy { display: flex; min-height: 14.5rem; flex-direction: column; padding: 1.2rem; }
 .result-copy h2 { margin: .9rem 0 .7rem; font-size: clamp(1.05rem, 2vw, 1.35rem); line-height: 1.15; letter-spacing: -.03em; }
 .result-meta { margin: 0; color: var(--muted); font-size: .75rem; line-height: 1.55; }

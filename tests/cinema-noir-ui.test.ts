@@ -10,7 +10,7 @@ const appNav = readFileSync(new URL("../app/components/app-nav.tsx", import.meta
 const authForm = readFileSync(new URL("../app/(auth)/auth-form.tsx", import.meta.url), "utf8");
 const dashboard = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
 const animeCard = readFileSync(new URL("../app/components/anime-card.tsx", import.meta.url), "utf8");
-const discover = readFileSync(new URL("../app/(app)/discover/page.tsx", import.meta.url), "utf8");
+const discoverPoster = readFileSync(new URL("../app/components/discover-poster.tsx", import.meta.url), "utf8");
 const library = readFileSync(new URL("../app/(app)/library/page.tsx", import.meta.url), "utf8");
 const discoverForm = readFileSync(new URL("../app/components/discover-form.tsx", import.meta.url), "utf8");
 const libraryFilters = readFileSync(new URL("../app/components/library-filters.tsx", import.meta.url), "utf8");
@@ -84,10 +84,16 @@ test("anime card titles sit beneath the watching section heading", () => {
 });
 
 test("catalog pages use poster cards and shared control strips", () => {
-  assert.match(discover, /className="cinema-poster-card"/);
+  assert.match(discoverPoster, /className="cinema-poster-card"/);
   assert.match(library, /className="library-poster-card"/);
   assert.match(discoverForm, /className="catalog-form catalog-control-strip"/);
   assert.match(libraryFilters, /className="catalog-form catalog-control-strip library-filter-form"/);
+});
+
+test("discover grid has responsive hierarchy and centered pagination states", () => {
+  assert.match(css, /\.private-progress-badge/);
+  assert.match(css, /\.discover-grid-status/);
+  assert.match(css, /\.result-grid\s*\{[^}]*repeat\(4/);
 });
 
 test("detail and profile use cinema noir control surfaces", () => {
