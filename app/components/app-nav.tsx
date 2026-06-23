@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { connection } from "next/server";
 
 import { signOutAction } from "@/app/actions/account";
+import { ActiveNavLink } from "@/app/components/active-nav-link";
 import { getAuth } from "@/lib/auth";
 
 const appLinks = [
@@ -27,7 +28,7 @@ export async function AppNav() {
         <div className="nav-cluster">
           <div className="nav-links">
             {appLinks.map(([label, href]) => (
-              <Link href={href} key={href}>{label}</Link>
+              <ActiveNavLink href={href} key={href}>{label}</ActiveNavLink>
             ))}
           </div>
           <form action={signOutAction}>

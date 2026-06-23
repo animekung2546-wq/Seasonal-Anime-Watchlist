@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 const layout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8");
+const activeNavLinkUrl = new URL("../app/components/active-nav-link.tsx", import.meta.url);
+const activeNavLink = existsSync(activeNavLinkUrl) ? readFileSync(activeNavLinkUrl, "utf8") : "";
+const appNav = readFileSync(new URL("../app/components/app-nav.tsx", import.meta.url), "utf8");
+const authForm = readFileSync(new URL("../app/(auth)/auth-form.tsx", import.meta.url), "utf8");
 
 test("defines the cinema noir foundation tokens", () => {
   for (const [name, value] of [
@@ -34,4 +38,16 @@ test("keeps the bright coral catalog hover readable", () => {
     css,
     /\.catalog-submit:hover\s*\{[^}]*background:\s*var\(--coral\);[^}]*color:\s*var\(--ink\);[^}]*\}/,
   );
+});
+
+test("marks the active application navigation link for assistive technology", () => {
+  assert.match(activeNavLink, /usePathname/);
+  assert.match(activeNavLink, /aria-current=\{active \? "page" : undefined\}/);
+  assert.match(appNav, /<ActiveNavLink href=\{href\} key=\{href\}>/);
+});
+
+test("uses semantic cinema-noir auth presentation classes", () => {
+  assert.match(authForm, /className="auth-screen"/);
+  assert.match(authForm, /className="auth-panel"/);
+  assert.doesNotMatch(authForm, /violet-/);
 });
