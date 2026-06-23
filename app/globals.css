@@ -160,7 +160,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .field select { cursor: pointer; color-scheme: dark; }
 .field :where(input, select):focus-visible { border-color: var(--focus); box-shadow: 0 2px 0 var(--focus); }
 .catalog-submit, .clear-filters { display: inline-flex; min-height: 100%; align-items: center; justify-content: center; gap: .75rem; padding: 0 1.4rem; cursor: pointer; color: var(--paper); border: 0; background: var(--coral-dark); font-weight: 650; }
-.catalog-submit:hover { background: var(--coral); }
+.catalog-submit:hover { background: var(--coral); color: var(--ink); }
 .clear-filters { min-height: 44px; background: var(--surface); text-decoration: underline; text-underline-offset: .3rem; }
 .library-filter-form { grid-template-columns: repeat(3, minmax(8rem, 1fr)) auto auto; }
 .catalog-alert { margin: 2rem 0; padding: 1.25rem 1.4rem; color: var(--paper); border: 1px solid var(--coral); border-left-width: 5px; background: rgba(168,55,37,.18); line-height: 1.6; }

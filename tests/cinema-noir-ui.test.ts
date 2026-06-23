@@ -26,5 +26,12 @@ test("retains accessible motion and keyboard foundations", () => {
 
 test("does not load remote CSS fonts or introduce disruptive animations", () => {
   assert.doesNotMatch(css, /@import\s+url\s*\(/i);
-  assert.doesNotMatch(css, /animation-name\s*:\s*[^;]*(?:glitch|marquee)/i);
+  assert.doesNotMatch(css, /animation(?:-name)?\s*:\s*[^;]*(?:glitch|marquee)/i);
+});
+
+test("keeps the bright coral catalog hover readable", () => {
+  assert.match(
+    css,
+    /\.catalog-submit:hover\s*\{[^}]*background:\s*var\(--coral\);[^}]*color:\s*var\(--ink\);[^}]*\}/,
+  );
 });
