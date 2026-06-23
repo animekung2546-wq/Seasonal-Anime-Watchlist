@@ -52,6 +52,7 @@ test("discover GET follows the authenticated pagination contract", () => {
   assert.doesNotMatch(source, /searchParams\.get\(["']userId["']\)/);
   assert.match(source, /status:\s*400/);
   assert.match(source, /status:\s*503/);
+  assert.match(source, /\{ error: discovery\.message \}/);
   assert.match(source, /user\.id/);
   assert.match(source, /results:[\s\S]*hasNextPage/);
 });

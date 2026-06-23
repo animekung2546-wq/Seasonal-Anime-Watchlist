@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
 
   const discovery = await loadDiscoverResults(parsed.value);
   if (!discovery.ok) {
-    return NextResponse.json({ error: "AniList unavailable" }, { status: 503 });
+    return NextResponse.json({ error: discovery.message }, { status: 503 });
   }
 
   try {
