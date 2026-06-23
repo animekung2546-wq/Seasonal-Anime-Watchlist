@@ -42,6 +42,7 @@ next-env.d.ts
 
 # isolated feature worktrees
 .worktrees/
+.superpowers/
 
 .env
 .env.local
