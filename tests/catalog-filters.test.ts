@@ -50,6 +50,18 @@ test("title search retains an explicit airing status", () => {
   });
 });
 
+test("explicit all-status selection does not restore the releasing default", () => {
+  assert.deepEqual(parseDiscoverQuery({ airingStatus: "" }), {
+    ok: true,
+    value: { search: "", page: 1 },
+  });
+  assert.deepEqual(parseDiscoverQuery({ search: "Frieren", airingStatus: "" }), {
+    ok: true,
+    value: { search: "Frieren", page: 1 },
+  });
+  assert.equal(parseDiscoverQuery({ airingStatus: ["", "RELEASING"] }).ok, false);
+});
+
 test("discover parses exact AniList format and airing status filters", () => {
   assert.deepEqual(
     parseDiscoverQuery({

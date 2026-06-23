@@ -73,7 +73,8 @@ export function parseDiscoverQuery(
     const year = yearValue(single(query.year), currentYear);
     if (year !== undefined && season === undefined) throw new Error(invalidFilterMessage);
     const format = enumValue(single(query.format), mediaFormats);
-    const airingStatus = enumValue(single(query.airingStatus), airingStatuses);
+    const rawAiringStatus = single(query.airingStatus);
+    const airingStatus = enumValue(rawAiringStatus, airingStatuses);
     return {
       ok: true,
       value: {
@@ -82,7 +83,11 @@ export function parseDiscoverQuery(
         ...(search ? {} : season ? { season } : {}),
         ...(search ? {} : year ? { year } : {}),
         ...(format ? { format } : {}),
-        ...(airingStatus ? { airingStatus } : search ? {} : { airingStatus: "RELEASING" as const }),
+        ...(airingStatus
+          ? { airingStatus }
+          : search || rawAiringStatus !== undefined
+            ? {}
+            : { airingStatus: "RELEASING" as const }),
       },
     };
   } catch {
