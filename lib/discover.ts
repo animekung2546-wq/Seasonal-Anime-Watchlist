@@ -1,4 +1,4 @@
-import { searchAnime, type AnimeSnapshot } from "./anilist";
+import { searchAnimePage, type AnimeSearchPage, type AnimeSnapshot, type SearchVariables } from "./anilist";
 import type { AnimeAiringStatus, AnimeFormat, AnimeSeason } from "./catalog-filters";
 
 type DiscoverInput = {
@@ -9,16 +9,11 @@ type DiscoverInput = {
   format?: AnimeFormat;
   airingStatus?: AnimeAiringStatus;
 };
-type Search = (variables: {
-  search?: string;
-  season?: string;
-  seasonYear?: number;
-  format?: string;
-  status?: string;
-}) => Promise<AnimeSnapshot[]>;
+export type DiscoverPage = { results: AnimeSnapshot[]; hasNextPage: boolean };
+type Search = (variables: SearchVariables) => Promise<AnimeSearchPage>;
 
-const cache = new Map<string, { expiresAt: number; results: AnimeSnapshot[] }>();
-const inflight = new Map<string, Promise<AnimeSnapshot[]>>();
+const cache = new Map<string, { expiresAt: number; page: DiscoverPage }>();
+const inflight = new Map<string, Promise<DiscoverPage>>();
 const ttlMs = 60_000;
 const maxEntries = 100;
 
@@ -31,31 +26,37 @@ function copy(results: readonly AnimeSnapshot[]): AnimeSnapshot[] {
   return results.map((anime) => ({ ...anime }));
 }
 
+function copyPage(page: DiscoverPage): DiscoverPage {
+  return { results: copy(page.results), hasNextPage: page.hasNextPage };
+}
+
 export async function loadDiscoverResults(
   input: DiscoverInput,
-  search: Search = searchAnime,
+  search: Search = searchAnimePage,
   now: () => number = Date.now,
 ): Promise<
-  | { ok: true; results: AnimeSnapshot[] }
+  | ({ ok: true } & DiscoverPage)
   | { ok: false; message: "AniList ไม่พร้อมใช้งานตอนนี้ แต่คลังที่บันทึกไว้ยังใช้งานได้" }
 > {
   try {
     const key = cacheKey(input);
     const cached = cache.get(key);
-    if (cached && cached.expiresAt > now()) return { ok: true, results: copy(cached.results) };
+    if (cached && cached.expiresAt > now()) return { ok: true, ...copyPage(cached.page) };
     if (cached) cache.delete(key);
 
     let request = inflight.get(key);
     if (!request) {
       request = search({
         ...(input.search ? { search: input.search.trim() } : {}),
+        page: input.page ?? 1,
+        perPage: 24,
         ...(input.season ? { season: input.season } : {}),
         ...(input.year ? { seasonYear: input.year } : {}),
         ...(input.format ? { format: input.format } : {}),
         ...(input.airingStatus ? { status: input.airingStatus } : {}),
-      }).then((results) => {
-        const stored = copy(results);
-        cache.set(key, { expiresAt: now() + ttlMs, results: stored });
+      }).then((page) => {
+        const stored = copyPage(page);
+        cache.set(key, { expiresAt: now() + ttlMs, page: stored });
         while (cache.size > maxEntries) cache.delete(cache.keys().next().value!);
         return stored;
       }).finally(() => inflight.delete(key));
@@ -63,7 +64,7 @@ export async function loadDiscoverResults(
     }
     return {
       ok: true,
-      results: copy(await request),
+      ...copyPage(await request),
     };
   } catch {
     return {

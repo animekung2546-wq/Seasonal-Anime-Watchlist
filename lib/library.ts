@@ -22,6 +22,26 @@ export type LibraryFilters = {
 };
 
 type MutationResult = { animeId: string };
+export type OwnedProgress = { currentEpisode: number; status: WatchStatus };
+
+export function listOwnedProgressByAniListIds(
+  database: Database.Database,
+  userId: string,
+  anilistIds: readonly number[],
+): Map<number, OwnedProgress> {
+  const ids = [...new Set(anilistIds.filter((id) => Number.isSafeInteger(id) && id > 0))];
+  if (ids.length === 0) return new Map();
+  const placeholders = ids.map(() => "?").join(",");
+  const rows = database.prepare(`SELECT a.anilist_id AS anilistId,
+    ua.current_episode AS currentEpisode, ua.status
+    FROM user_anime ua JOIN anime a ON a.id = ua.anime_id
+    WHERE ua.user_id = ? AND a.anilist_id IN (${placeholders})`)
+    .all(userId, ...ids) as Array<{ anilistId: number } & OwnedProgress>;
+  return new Map(rows.map(({ anilistId, currentEpisode, status }) => [
+    anilistId,
+    { currentEpisode, status },
+  ]));
+}
 
 const selectLibrary = `SELECT
   ua.id, ua.anime_id AS animeId, ua.status, ua.current_episode AS currentEpisode,

@@ -163,7 +163,7 @@ test("identical concurrent discover queries coalesce and cached results are copi
   let calls = 0;
   let release!: () => void;
   const wait = new Promise<void>((resolve) => { release = resolve; });
-  const search = async () => { calls += 1; await wait; return [anime(1)]; };
+  const search = async () => { calls += 1; await wait; return { results: [anime(1)], hasNextPage: true }; };
   const input = { search: "  FRIEREN ", season: "SUMMER" as const, year: 2026 };
   const first = loadDiscoverResults(input, search, () => 10_000);
   const second = loadDiscoverResults({ ...input, search: "frieren" }, search, () => 10_000);
@@ -180,11 +180,33 @@ test("identical concurrent discover queries coalesce and cached results are copi
   assert.equal(calls, 1);
 });
 
+test("discover pages separately, coalesces page two, and omits implicit filters from title search", async () => {
+  const variables: unknown[] = [];
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => { release = resolve; });
+  const search = async (value: unknown) => {
+    variables.push(value);
+    if ((value as { page: number }).page === 2) await wait;
+    return { results: [anime((value as { page: number }).page)], hasNextPage: true };
+  };
+  const page1 = await loadDiscoverResults({ search: "Frieren", page: 1 }, search);
+  const page2a = loadDiscoverResults({ search: "Frieren", page: 2 }, search);
+  const page2b = loadDiscoverResults({ search: "Frieren", page: 2 }, search);
+  release();
+  const [second, duplicate] = await Promise.all([page2a, page2b]);
+  assert.deepEqual(variables, [
+    { search: "Frieren", page: 1, perPage: 24 },
+    { search: "Frieren", page: 2, perPage: 24 },
+  ]);
+  assert.deepEqual(page1, { ok: true, results: [anime(1)], hasNextPage: true });
+  assert.deepEqual(second, duplicate);
+});
+
 test("discover forwards format and airing status and separates their cache entries", async () => {
   const variables: unknown[] = [];
   const search = async (value: unknown) => {
     variables.push(value);
-    return [anime(variables.length)];
+    return { results: [anime(variables.length)], hasNextPage: false };
   };
   const base = { search: "cache-filter", season: "SUMMER" as const, year: 2026 };
 
@@ -193,15 +215,15 @@ test("discover forwards format and airing status and separates their cache entri
   await loadDiscoverResults({ ...base, format: "TV", airingStatus: "FINISHED" }, search);
 
   assert.deepEqual(variables, [
-    { search: "cache-filter", season: "SUMMER", seasonYear: 2026, format: "TV", status: "RELEASING" },
-    { search: "cache-filter", season: "SUMMER", seasonYear: 2026, format: "MOVIE", status: "RELEASING" },
-    { search: "cache-filter", season: "SUMMER", seasonYear: 2026, format: "TV", status: "FINISHED" },
+    { search: "cache-filter", page: 1, perPage: 24, season: "SUMMER", seasonYear: 2026, format: "TV", status: "RELEASING" },
+    { search: "cache-filter", page: 1, perPage: 24, season: "SUMMER", seasonYear: 2026, format: "MOVIE", status: "RELEASING" },
+    { search: "cache-filter", page: 1, perPage: 24, season: "SUMMER", seasonYear: 2026, format: "TV", status: "FINISHED" },
   ]);
 });
 
 test("discover cache expires after 60 seconds", async () => {
   let calls = 0;
-  const search = async () => [anime(++calls)];
+  const search = async () => ({ results: [anime(++calls)], hasNextPage: false });
   const input = { search: "expiry-case", season: "SPRING" as const, year: 2025 };
   await loadDiscoverResults(input, search, () => 1_000);
   await loadDiscoverResults(input, search, () => 60_999);
@@ -215,7 +237,7 @@ test("discover errors are not cached", async () => {
   const search = async () => {
     calls += 1;
     if (calls === 1) throw new Error("temporary");
-    return [anime(2)];
+    return { results: [anime(2)], hasNextPage: false };
   };
   const input = { search: "error-case", season: "WINTER" as const, year: 2024 };
   assert.equal((await loadDiscoverResults(input, search, () => 2_000)).ok, false);
@@ -225,7 +247,7 @@ test("discover errors are not cached", async () => {
 
 test("discover cache evicts the oldest entry after 100 keys", async () => {
   let calls = 0;
-  const search = async () => [anime(++calls)];
+  const search = async () => ({ results: [anime(++calls)], hasNextPage: false });
   for (let index = 0; index <= 100; index += 1) {
     await loadDiscoverResults(
       { search: `cap-${index}`, season: "FALL", year: 2026 },

@@ -17,6 +17,7 @@ import {
   updateProgress,
   updateScore,
   updateStatus,
+  listOwnedProgressByAniListIds,
 } from "../lib/library";
 
 const snapshot: AnimeSnapshot = {
@@ -30,7 +31,23 @@ const snapshot: AnimeSnapshot = {
   seasonYear: 2023,
   format: "TV",
   airingStatus: "FINISHED",
+  nextAiringEpisode: null,
 };
+
+test("owned progress is scoped by user and AniList id", () => {
+  const f = fixture();
+  try {
+    const a = addAnime(f.database, "user-a", { ...snapshot, anilistId: 101 });
+    const other = { ...snapshot, anilistId: 202, titleRomaji: "Other" };
+    addAnime(f.database, "user-b", other);
+    updateProgress(f.database, "user-a", a.id, 3);
+    updateStatus(f.database, "user-a", a.id, "WATCHING");
+    assert.deepEqual(listOwnedProgressByAniListIds(f.database, "user-a", [101, 202]), new Map([
+      [101, { currentEpisode: 3, status: "WATCHING" }],
+    ]));
+    assert.deepEqual(listOwnedProgressByAniListIds(f.database, "user-a", []), new Map());
+  } finally { f.close(); }
+});
 
 function fixture() {
   const dir = mkdtempSync(path.join(tmpdir(), "library-"));
