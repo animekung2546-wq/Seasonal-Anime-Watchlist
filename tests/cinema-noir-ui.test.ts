@@ -10,6 +10,10 @@ const appNav = readFileSync(new URL("../app/components/app-nav.tsx", import.meta
 const authForm = readFileSync(new URL("../app/(auth)/auth-form.tsx", import.meta.url), "utf8");
 const dashboard = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
 const animeCard = readFileSync(new URL("../app/components/anime-card.tsx", import.meta.url), "utf8");
+const discover = readFileSync(new URL("../app/(app)/discover/page.tsx", import.meta.url), "utf8");
+const library = readFileSync(new URL("../app/(app)/library/page.tsx", import.meta.url), "utf8");
+const discoverForm = readFileSync(new URL("../app/components/discover-form.tsx", import.meta.url), "utf8");
+const libraryFilters = readFileSync(new URL("../app/components/library-filters.tsx", import.meta.url), "utf8");
 
 test("defines the cinema noir foundation tokens", () => {
   for (const [name, value] of [
@@ -70,8 +74,16 @@ test("anime cards expose explicit spotlight and queue variants", () => {
 });
 
 test("anime card titles sit beneath the watching section heading", () => {
+  assert.match(dashboard, /<h2 id="watching-title">/);
   assert.match(animeCard, /<h3 className="card-title"><Link[\s\S]*?<\/Link><\/h3>/);
   assert.doesNotMatch(animeCard, /<h2><Link/);
   assert.match(css, /\.card-title\s*\{/);
   assert.match(css, /\.card-title a\s*\{/);
+});
+
+test("catalog pages use poster cards and shared control strips", () => {
+  assert.match(discover, /className="cinema-poster-card"/);
+  assert.match(library, /className="library-poster-card"/);
+  assert.match(discoverForm, /className="catalog-form catalog-control-strip"/);
+  assert.match(libraryFilters, /className="catalog-form catalog-control-strip library-filter-form"/);
 });

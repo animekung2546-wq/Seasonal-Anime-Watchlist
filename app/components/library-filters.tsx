@@ -16,7 +16,7 @@ const seasonLabels: Record<string, string> = {
 export function LibraryFilters({ filters }: { filters: Filters }) {
   const maximumYear = currentSeason(new Date()).year + 2;
   return (
-    <form className="catalog-form library-filter-form" method="get" action="/library">
+    <form className="catalog-form catalog-control-strip library-filter-form" method="get" action="/library">
       <div className="field">
         <label htmlFor="library-status">สถานะ</label>
         <select id="library-status" name="status" defaultValue={filters.status ?? ""}>

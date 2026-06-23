@@ -37,7 +37,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
             {results.map((anime, index) => {
               const title = anime.titleEnglish || anime.titleRomaji || anime.titleNative || "ไม่มีชื่อ";
               const cover = allowedCoverUrl(anime.coverImageUrl);
-              return <article className="result-card" key={anime.anilistId} style={{ "--card-index": index } as React.CSSProperties}>
+              return <article className="cinema-poster-card" key={anime.anilistId} style={{ "--card-index": index } as React.CSSProperties}>
                 <div className="result-cover">{cover ? <Image src={cover} alt={`ภาพปก ${title}`} width={300} height={450} sizes="(max-width: 600px) 42vw, (max-width: 1000px) 28vw, 18vw" /> : <div className="cover-fallback" role="img" aria-label={`ไม่มีภาพปกสำหรับ ${title}`}><span aria-hidden="true">季</span></div>}<span className="card-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span></div>
                 <div className="result-copy"><p className="card-kicker">{[anime.season, anime.seasonYear].filter(Boolean).join(" · ")}</p><h2>{title}</h2><p className="result-meta">{[anime.format, anime.totalEpisodes ? `${anime.totalEpisodes} ตอน` : null, anime.airingStatus].filter(Boolean).join(" / ") || "ข้อมูลกำลังอัปเดต"}</p><AddAnimeButton anilistId={anime.anilistId} title={title} /></div>
               </article>;

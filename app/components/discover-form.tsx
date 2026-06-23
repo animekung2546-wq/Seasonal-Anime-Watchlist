@@ -41,7 +41,7 @@ export function DiscoverForm({
 }) {
   const maximumYear = currentSeason(new Date()).year + 2;
   return (
-    <form className="catalog-form" method="get" action="/discover">
+    <form className="catalog-form catalog-control-strip" method="get" action="/discover">
       <div className="field field-search">
         <label htmlFor="discover-search">ชื่ออนิเมะ</label>
         <input id="discover-search" name="search" type="search" defaultValue={search} maxLength={100} placeholder="เช่น Frieren" />
