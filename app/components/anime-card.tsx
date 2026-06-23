@@ -15,7 +15,11 @@ export function AnimeCard({ anime, index, variant }: AnimeCardProps) {
   const coverUrl = allowedCoverUrl(anime.coverImageUrl);
 
   return (
-    <article className={`anime-card anime-card--${variant}`} style={{ "--card-index": index } as React.CSSProperties}>
+    <article
+      className={`anime-card anime-card--${variant}`}
+      role={variant === "queue" ? "listitem" : undefined}
+      style={{ "--card-index": index } as React.CSSProperties}
+    >
       <div className="progress-rail" aria-hidden="true">
         <span style={{ height: `${progress}%` }} />
       </div>
@@ -38,7 +42,7 @@ export function AnimeCard({ anime, index, variant }: AnimeCardProps) {
 
       <div className="card-copy">
         <p className="card-kicker">{season || "SEASONAL DESK"}</p>
-        <h2><Link href={`/anime/${anime.animeId}`}>{title}</Link></h2>
+        <h3 className="card-title"><Link href={`/anime/${anime.animeId}`}>{title}</Link></h3>
         <p className="watch-status"><span>กำลังดู</span> ตอนที่ <strong>{anime.currentEpisode}</strong> / {totalLabel}</p>
 
         <div className="card-footer">

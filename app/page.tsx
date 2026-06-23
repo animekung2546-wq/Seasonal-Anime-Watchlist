@@ -42,7 +42,7 @@ export default async function DashboardPage() {
           </div>
           <AnimeCard anime={spotlight} index={0} variant="spotlight" key={spotlight.id} />
           {queue.length > 0 ? (
-            <div className="screening-queue" aria-label="คิวเรื่องถัดไป">
+            <div className="screening-queue" role="list" aria-label="คิวเรื่องถัดไป">
               {queue.map((anime, index) => (
                 <AnimeCard anime={anime} index={index + 1} variant="queue" key={anime.id} />
               ))}

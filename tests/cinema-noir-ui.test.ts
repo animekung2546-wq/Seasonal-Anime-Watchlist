@@ -57,10 +57,21 @@ test("uses semantic cinema-noir auth presentation classes", () => {
 test("presents the first watching title as a spotlight followed by a queue", () => {
   assert.match(dashboard, /const \[spotlight, \.\.\.queue\] = watching/);
   assert.match(dashboard, /<AnimeCard anime=\{spotlight\} index=\{0\} variant="spotlight"/);
+  assert.match(dashboard, /\{queue\.length > 0 \? \(/);
+  assert.match(dashboard, /<div className="screening-queue" role="list" aria-label="[^"]+">/);
   assert.match(dashboard, /queue\.map\(\(anime, index\) =>[\s\S]*?<AnimeCard anime=\{anime\} index=\{index \+ 1\} variant="queue"/);
+  assert.match(dashboard, /\) : null\}/);
 });
 
 test("anime cards expose explicit spotlight and queue variants", () => {
   assert.match(animeCard, /variant: "spotlight" \| "queue"/);
   assert.match(animeCard, /anime-card anime-card--\$\{variant\}/);
+  assert.match(animeCard, /<article[\s\S]*?role=\{variant === "queue" \? "listitem" : undefined\}/);
+});
+
+test("anime card titles sit beneath the watching section heading", () => {
+  assert.match(animeCard, /<h3 className="card-title"><Link[\s\S]*?<\/Link><\/h3>/);
+  assert.doesNotMatch(animeCard, /<h2><Link/);
+  assert.match(css, /\.card-title\s*\{/);
+  assert.match(css, /\.card-title a\s*\{/);
 });
