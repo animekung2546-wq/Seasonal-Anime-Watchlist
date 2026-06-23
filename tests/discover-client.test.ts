@@ -27,6 +27,25 @@ test("validDiscoverPayload rejects malformed owner progress", () => {
   ]) assert.equal(validDiscoverPayload({ results: [{ ...anime, ownerProgress }], hasNextPage: false }), false);
 });
 
+test("validDiscoverPayload rejects unexpected top-level keys", () => {
+  assert.equal(validDiscoverPayload({ results: [anime], hasNextPage: false, token: "secret" }), false);
+});
+
+test("validDiscoverPayload rejects private anime keys", () => {
+  for (const extra of [{ userId: "private" }, { privateNote: "secret" }]) {
+    assert.equal(validDiscoverPayload({ results: [{ ...anime, ...extra }], hasNextPage: false }), false);
+  }
+});
+
+test("validDiscoverPayload rejects private owner progress keys", () => {
+  for (const extra of [{ note: "secret" }, { token: "secret" }]) {
+    assert.equal(validDiscoverPayload({
+      results: [{ ...anime, ownerProgress: { currentEpisode: 1, status: "WATCHING", ...extra } }],
+      hasNextPage: false,
+    }), false);
+  }
+});
+
 test("pagination failure preserves items and retry page", () => {
   const state = initialPagination([anime], true);
   assert.deepEqual(paginationFailure(state), { ...state, loading: false, error: true });
