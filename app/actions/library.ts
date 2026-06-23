@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { getAnimeById } from "@/lib/anilist";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import {
   integerField,
   ownedMutationInput,
@@ -32,7 +32,7 @@ export async function addAnimeAction(formData: FormData): Promise<ActionResult> 
     const anilistId = integerField(formData, "anilistId");
     if (anilistId <= 0) throw new Error("Invalid input");
     const snapshot = await getAnimeById(anilistId);
-    const item = addAnime(db, user.id, snapshot);
+    const item = addAnime(getDb(), user.id, snapshot);
     revalidateLibrary(item.animeId);
     return { error: "", message: "บันทึกแล้ว" };
   } catch (error) {
@@ -45,7 +45,7 @@ export async function updateProgressAction(formData: FormData): Promise<ActionRe
   try {
     const { userId, userAnimeId } = ownedMutationInput(user.id, formData);
     const item = updateProgress(
-      db,
+      getDb(),
       userId,
       userAnimeId,
       integerField(formData, "episode"),
@@ -69,7 +69,7 @@ export async function updateStatusAction(formData: FormData): Promise<ActionResu
   try {
     const { userId, userAnimeId } = ownedMutationInput(user.id, formData);
     const item = updateStatus(
-      db,
+      getDb(),
       userId,
       userAnimeId,
       textField(formData, "status"),
@@ -87,7 +87,7 @@ export async function updateScoreAction(formData: FormData): Promise<ActionResul
     const rawScore = textField(formData, "score");
     const { userId, userAnimeId } = ownedMutationInput(user.id, formData);
     const item = updateScore(
-      db,
+      getDb(),
       userId,
       userAnimeId,
       rawScore === "" ? null : integerField(formData, "score"),
@@ -105,7 +105,7 @@ export async function updatePrivateNoteAction(formData: FormData): Promise<Actio
     const rawNote = textField(formData, "note");
     const { userId, userAnimeId } = ownedMutationInput(user.id, formData);
     const item = updatePrivateNote(
-      db,
+      getDb(),
       userId,
       userAnimeId,
       rawNote === "" ? null : rawNote,

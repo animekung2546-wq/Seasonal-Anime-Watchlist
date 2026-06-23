@@ -7,7 +7,7 @@ import { RatingForm } from "@/app/components/rating-form";
 import { StatusForm } from "@/app/components/status-form";
 import { formatRatingAggregate, shouldSuggestCompleted } from "@/lib/anime-detail";
 import { allowedCoverUrl } from "@/lib/dashboard";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { getAnimeDetail, getRatingAggregate } from "@/lib/library";
 import { requireUser } from "@/lib/session";
 
@@ -16,9 +16,10 @@ const statusLabels = { PLANNING: "วางแผนดู", WATCHING: "กำ�
 export default async function AnimeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const { id } = await params;
-  const item = getAnimeDetail(db, user.id, id);
+  const database = getDb();
+  const item = getAnimeDetail(database, user.id, id);
   if (!item) notFound();
-  const aggregate = getRatingAggregate(db, item.animeId);
+  const aggregate = getRatingAggregate(database, item.animeId);
   const title = item.titleEnglish || item.titleRomaji || item.titleNative || "ไม่มีชื่อ";
   const cover = allowedCoverUrl(item.coverImageUrl);
   return <div className="detail-shell">

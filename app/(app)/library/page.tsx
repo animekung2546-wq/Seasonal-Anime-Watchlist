@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LibraryFilters } from "@/app/components/library-filters";
 import { parseLibraryQuery, type RawQuery } from "@/lib/catalog-filters";
 import { allowedCoverUrl } from "@/lib/dashboard";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { listLibrary } from "@/lib/library";
 import { requireUser } from "@/lib/session";
 
@@ -14,7 +14,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const user = await requireUser();
   const parsed = parseLibraryQuery(await searchParams);
   if (!parsed.ok) return <div className="catalog-shell"><header className="catalog-heading"><p className="eyebrow">LIBRARY / ERROR</p><h1>คลังของคุณ</h1></header><p className="catalog-alert" role="alert">{parsed.message}</p><Link className="detail-link" href="/library">ล้างตัวกรองและกลับไปคลัง <span aria-hidden="true">→</span></Link></div>;
-  const anime = listLibrary(db, user.id, parsed.value);
+  const anime = listLibrary(getDb(), user.id, parsed.value);
   const filtered = Object.keys(parsed.value).length > 0;
 
   return <div className="catalog-shell">

@@ -107,7 +107,7 @@ test("NEXT_PHASE cannot bypass production auth validation", () => {
 });
 
 test("auth construction is lazy but validates on the first runtime use", () => {
-  const getAuth = createAuthGetter(null as unknown as Database.Database, () => ({
+  const getAuth = createAuthGetter(() => null as unknown as Database.Database, () => ({
     NODE_ENV: "production",
     NEXT_PHASE: "phase-production-build",
   }));

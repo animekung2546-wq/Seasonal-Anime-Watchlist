@@ -6,7 +6,7 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf
 
 test("detail page keeps private note out of metadata and uses owner-scoped detail", () => {
   const page = read("../app/(app)/anime/[id]/page.tsx");
-  assert.match(page, /getAnimeDetail\(db, user\.id, id\)/);
+  assert.match(page, /getAnimeDetail\(database, user\.id, id\)/);
   assert.match(page, /if \(!item\) notFound\(\)/);
   assert.doesNotMatch(page, /generateMetadata/);
 });

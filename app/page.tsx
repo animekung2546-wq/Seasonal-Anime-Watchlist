@@ -2,13 +2,13 @@ import Link from "next/link";
 
 import { AnimeCard } from "@/app/components/anime-card";
 import { currentSeason } from "@/lib/dashboard";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { listWatching } from "@/lib/library";
 import { requireUser } from "@/lib/session";
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  const watching = listWatching(db, user.id);
+  const watching = listWatching(getDb(), user.id);
   const now = currentSeason(new Date());
 
   return (

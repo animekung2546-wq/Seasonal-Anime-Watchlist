@@ -14,6 +14,11 @@ test("container migrates then execs Next directly as PID 1", () => {
   assert.doesNotMatch(dockerfile, /exec npm start/);
 });
 
+test("eslint ignores linked worktree build artifacts", () => {
+  const config = readFileSync("eslint.config.mjs", "utf8");
+  assert.match(config, /["']\.worktrees\/\*\*["']/);
+});
+
 test("backup publication uses a non-final partial and atomic no-overwrite link", () => {
   const script = readFileSync("scripts/backup.mjs", "utf8");
   assert.match(script, /\.partial-/);

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { db } from "./db";
+import { getDb } from "./db";
 import { createAuthGetter } from "./auth-runtime";
 
-export const getAuth = createAuthGetter(db);
+export const getAuth = createAuthGetter(getDb);
