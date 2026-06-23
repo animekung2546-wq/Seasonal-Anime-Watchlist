@@ -34,8 +34,8 @@ export function DiscoverForm({
   airingStatus,
 }: {
   search: string;
-  season: string;
-  year: number;
+  season?: string;
+  year?: number;
   format?: string;
   airingStatus?: string;
 }) {
@@ -49,12 +49,13 @@ export function DiscoverForm({
       <div className="field">
         <label htmlFor="discover-season">ฤดูกาล</label>
         <select id="discover-season" name="season" defaultValue={season}>
+          <option value="">ทุกฤดู</option>
           {seasons.map((value) => <option key={value} value={value}>{seasonLabels[value]}</option>)}
         </select>
       </div>
       <div className="field field-year">
         <label htmlFor="discover-year">ปี</label>
-        <input id="discover-year" name="year" type="number" min="1960" max={maximumYear} defaultValue={year} inputMode="numeric" />
+        <input id="discover-year" name="year" type="number" min="1960" max={maximumYear} defaultValue={year} inputMode="numeric" placeholder="ไม่ระบุ" />
       </div>
       <div className="field">
         <label htmlFor="discover-format">รูปแบบ</label>

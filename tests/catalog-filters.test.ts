@@ -19,20 +19,35 @@ const anime = (id: number) => ({
   seasonYear: 2026,
   format: "TV",
   airingStatus: "FINISHED",
+  nextAiringEpisode: null,
 });
 
-test("discover defaults to the current AniList season in Bangkok", () => {
+test("discover defaults to all seasons and releasing anime", () => {
   assert.deepEqual(
     parseDiscoverQuery({}, new Date("2026-03-31T17:00:00.000Z")),
-    { ok: true, value: { search: "", season: "SPRING", year: 2026 } },
+    { ok: true, value: { search: "", page: 1, airingStatus: "RELEASING" } },
   );
 });
 
-test("discover accepts trimmed search and exact AniList seasons", () => {
+test("title search ignores season and year", () => {
   assert.deepEqual(
-    parseDiscoverQuery({ search: "  Frieren  ", season: "FALL", year: "2024" }),
-    { ok: true, value: { search: "Frieren", season: "FALL", year: 2024 } },
+    parseDiscoverQuery({ search: "  Frieren  ", season: "FALL", year: "2023" }),
+    { ok: true, value: { search: "Frieren", page: 1 } },
   );
+});
+
+test("season discovery retains optional year and page", () => {
+  assert.deepEqual(parseDiscoverQuery({ season: "SPRING", year: "2026", page: "2" }), {
+    ok: true,
+    value: { search: "", page: 2, season: "SPRING", year: 2026, airingStatus: "RELEASING" },
+  });
+});
+
+test("title search retains an explicit airing status", () => {
+  assert.deepEqual(parseDiscoverQuery({ search: "Frieren", airingStatus: "FINISHED" }), {
+    ok: true,
+    value: { search: "Frieren", page: 1, airingStatus: "FINISHED" },
+  });
 });
 
 test("discover parses exact AniList format and airing status filters", () => {
@@ -48,8 +63,7 @@ test("discover parses exact AniList format and airing status filters", () => {
       ok: true,
       value: {
         search: "Frieren",
-        season: "FALL",
-        year: 2024,
+        page: 1,
         format: "TV_SHORT",
         airingStatus: "RELEASING",
       },
@@ -67,6 +81,11 @@ test("discover rejects repeated, unknown, and unrealistic filters", () => {
     { format: ["TV", "MOVIE"] },
     { airingStatus: "WATCHING" },
     { airingStatus: ["FINISHED", "RELEASING"] },
+    { page: "0" },
+    { page: "1.5" },
+    { page: "01" },
+    { page: ["1", "2"] },
+    { year: "2026" },
   ]) {
     assert.deepEqual(parseDiscoverQuery(query, new Date("2026-01-01T00:00:00Z")), {
       ok: false,

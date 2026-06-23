@@ -1,6 +1,6 @@
 import type { ActionResult } from "./library-action";
 import { statuses, type WatchStatus } from "./anime";
-import { currentAniListSeason, currentSeason } from "./dashboard";
+import { currentSeason } from "./dashboard";
 import type { LibraryFilters } from "./library";
 
 export const seasons = ["WINTER", "SPRING", "SUMMER", "FALL"] as const;
@@ -36,6 +36,14 @@ function seasonValue(raw: string | undefined): AnimeSeason | undefined {
   return raw as AnimeSeason;
 }
 
+function pageValue(raw: string | undefined): number {
+  if (raw === undefined || raw === "") return 1;
+  if (!/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
+    throw new Error(invalidFilterMessage);
+  }
+  return Number(raw);
+}
+
 function enumValue<const T extends readonly string[]>(
   raw: string | undefined,
   allowed: T,
@@ -50,25 +58,31 @@ export function parseDiscoverQuery(
   now = new Date(),
 ): ParseResult<{
   search: string;
-  season: AnimeSeason;
-  year: number;
+  page: number;
+  season?: AnimeSeason;
+  year?: number;
   format?: AnimeFormat;
   airingStatus?: AnimeAiringStatus;
 }> {
   try {
-    const current = currentSeason(now);
+    const currentYear = currentSeason(now).year;
     const search = (single(query.search) ?? "").trim();
     if (search.length > 100) throw new Error(invalidFilterMessage);
+    const page = pageValue(single(query.page));
+    const season = seasonValue(single(query.season));
+    const year = yearValue(single(query.year), currentYear);
+    if (year !== undefined && season === undefined) throw new Error(invalidFilterMessage);
     const format = enumValue(single(query.format), mediaFormats);
     const airingStatus = enumValue(single(query.airingStatus), airingStatuses);
     return {
       ok: true,
       value: {
         search,
-        season: seasonValue(single(query.season)) ?? currentAniListSeason(now),
-        year: yearValue(single(query.year), current.year) ?? current.year,
+        page,
+        ...(search ? {} : season ? { season } : {}),
+        ...(search ? {} : year ? { year } : {}),
         ...(format ? { format } : {}),
-        ...(airingStatus ? { airingStatus } : {}),
+        ...(airingStatus ? { airingStatus } : search ? {} : { airingStatus: "RELEASING" as const }),
       },
     };
   } catch {

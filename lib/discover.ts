@@ -3,8 +3,9 @@ import type { AnimeAiringStatus, AnimeFormat, AnimeSeason } from "./catalog-filt
 
 type DiscoverInput = {
   search: string;
-  season: AnimeSeason;
-  year: number;
+  page?: number;
+  season?: AnimeSeason;
+  year?: number;
   format?: AnimeFormat;
   airingStatus?: AnimeAiringStatus;
 };
@@ -23,7 +24,7 @@ const maxEntries = 100;
 
 // ponytail: per-process cache suits one server; add a shared cache/rate limiter only when multi-instance load demands it.
 function cacheKey(input: DiscoverInput): string {
-  return `${input.search.trim().toLocaleLowerCase("en-US")}\0${input.season}\0${input.year}\0${input.format ?? ""}\0${input.airingStatus ?? ""}`;
+  return `${input.search.trim().toLocaleLowerCase("en-US")}\0${input.page ?? 1}\0${input.season ?? ""}\0${input.year ?? ""}\0${input.format ?? ""}\0${input.airingStatus ?? ""}`;
 }
 
 function copy(results: readonly AnimeSnapshot[]): AnimeSnapshot[] {
@@ -48,8 +49,8 @@ export async function loadDiscoverResults(
     if (!request) {
       request = search({
         ...(input.search ? { search: input.search.trim() } : {}),
-        season: input.season,
-        seasonYear: input.year,
+        ...(input.season ? { season: input.season } : {}),
+        ...(input.year ? { seasonYear: input.year } : {}),
         ...(input.format ? { format: input.format } : {}),
         ...(input.airingStatus ? { status: input.airingStatus } : {}),
       }).then((results) => {
