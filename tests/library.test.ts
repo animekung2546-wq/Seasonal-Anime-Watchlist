@@ -49,6 +49,16 @@ test("owned progress is scoped by user and AniList id", () => {
   } finally { f.close(); }
 });
 
+test("owned progress rejects more than one discover page of unique ids", () => {
+  const f = fixture();
+  try {
+    assert.throws(
+      () => listOwnedProgressByAniListIds(f.database, "user-a", Array.from({ length: 25 }, (_, index) => index + 1)),
+      /at most 24 AniList IDs/,
+    );
+  } finally { f.close(); }
+});
+
 function fixture() {
   const dir = mkdtempSync(path.join(tmpdir(), "library-"));
   const file = path.join(dir, "test.sqlite");

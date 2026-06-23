@@ -30,6 +30,7 @@ export function listOwnedProgressByAniListIds(
   anilistIds: readonly number[],
 ): Map<number, OwnedProgress> {
   const ids = [...new Set(anilistIds.filter((id) => Number.isSafeInteger(id) && id > 0))];
+  if (ids.length > 24) throw new Error("Expected at most 24 AniList IDs");
   if (ids.length === 0) return new Map();
   const placeholders = ids.map(() => "?").join(",");
   const rows = database.prepare(`SELECT a.anilist_id AS anilistId,
