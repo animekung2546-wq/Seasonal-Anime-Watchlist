@@ -1,16 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --ink: #111318;
-  --paper: #f4efe5;
-  --paper-deep: #e8dfcf;
-  --surface: #191c22;
-  --coral: #e45b3f;
+  --ink: #08090d;
+  --paper: #f5efe5;
+  --paper-deep: #e7ddcf;
+  --surface: #17181d;
+  --surface-raised: #1d1f25;
+  --coral: #ff6245;
   --coral-dark: #a83725;
-  --sage: #819383;
+  --sage: #879b8b;
   --muted: #aaa8a1;
-  --line: rgba(244, 239, 229, 0.22);
-  --focus: #f08a72;
+  --line: rgba(245,239,229,.18);
+  --line-strong: rgba(245,239,229,.38);
+  --focus: #ff9a85;
+  --shadow-screen: 0 28px 70px rgba(0,0,0,.42);
+  --ease-cinema: cubic-bezier(.2,.8,.2,1);
 }
 
 @theme inline {
@@ -30,8 +34,8 @@ body {
   color: var(--paper);
   background-color: var(--ink);
   background-image:
-    radial-gradient(circle at 88% 8%, rgba(228, 91, 63, 0.16), transparent 25rem),
-    linear-gradient(115deg, transparent 0 48%, rgba(129, 147, 131, 0.08) 48% 49%, transparent 49% 100%);
+    radial-gradient(circle at 88% 8%, rgba(255, 98, 69, 0.17), transparent 25rem),
+    linear-gradient(115deg, transparent 0 48%, rgba(245, 239, 229, 0.055) 48% 48.65%, transparent 48.65% 100%);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
