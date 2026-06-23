@@ -12,7 +12,7 @@ This change covers Discover queries, pagination, filters, poster badges, loading
 
 The default request uses AniList status `RELEASING` without season or year. The season control offers All seasons, Winter, Spring, Summer, and Fall. Year remains optional.
 
-When `search` contains text, the server omits season and year from the AniList request. Format and airing-status filters still apply. Clearing the search restores the selected season and year rules. Changing any query field starts at page 1.
+When `search` contains text, the server omits season, year, and the default `RELEASING` status from the AniList request. Explicit format and airing-status filters still apply. Clearing the search restores the selected season and year rules. Changing any query field starts at page 1.
 
 Each request carries a validated positive page number. AniList returns a bounded page plus `pageInfo.hasNextPage`. The UI loads the next page when an intersection sentinel enters the viewport. It stops after `hasNextPage` becomes false.
 
