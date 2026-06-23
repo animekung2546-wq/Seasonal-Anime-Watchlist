@@ -5,9 +5,9 @@ import { ProgressControls } from "@/app/components/progress-controls";
 import { allowedCoverUrl, progressPercent } from "@/lib/dashboard";
 import type { LibraryRow } from "@/lib/library";
 
-type AnimeCardProps = { anime: LibraryRow; index: number };
+type AnimeCardProps = { anime: LibraryRow; index: number; variant: "spotlight" | "queue" };
 
-export function AnimeCard({ anime, index }: AnimeCardProps) {
+export function AnimeCard({ anime, index, variant }: AnimeCardProps) {
   const title = anime.titleEnglish || anime.titleRomaji || anime.titleNative || "ไม่มีชื่อ";
   const progress = progressPercent(anime.currentEpisode, anime.totalEpisodes);
   const totalLabel = anime.totalEpisodes === null ? "?" : anime.totalEpisodes;
@@ -15,7 +15,7 @@ export function AnimeCard({ anime, index }: AnimeCardProps) {
   const coverUrl = allowedCoverUrl(anime.coverImageUrl);
 
   return (
-    <article className="anime-card" style={{ "--card-index": index } as React.CSSProperties}>
+    <article className={`anime-card anime-card--${variant}`} style={{ "--card-index": index } as React.CSSProperties}>
       <div className="progress-rail" aria-hidden="true">
         <span style={{ height: `${progress}%` }} />
       </div>
@@ -26,7 +26,7 @@ export function AnimeCard({ anime, index }: AnimeCardProps) {
             alt={`ภาพปก ${title}`}
             width={300}
             height={450}
-            sizes="(max-width: 780px) 38vw, 19vw"
+            sizes={variant === "spotlight" ? "(max-width: 520px) 100vw, (max-width: 780px) 42vw, 34vw" : "(max-width: 520px) 34vw, (max-width: 780px) 30vw, 15vw"}
           />
         ) : (
           <div className="cover-fallback" role="img" aria-label={`ไม่มีภาพปกสำหรับ ${title}`}>

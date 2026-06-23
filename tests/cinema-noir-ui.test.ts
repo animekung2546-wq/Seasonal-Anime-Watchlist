@@ -8,6 +8,8 @@ const activeNavLinkUrl = new URL("../app/components/active-nav-link.tsx", import
 const activeNavLink = existsSync(activeNavLinkUrl) ? readFileSync(activeNavLinkUrl, "utf8") : "";
 const appNav = readFileSync(new URL("../app/components/app-nav.tsx", import.meta.url), "utf8");
 const authForm = readFileSync(new URL("../app/(auth)/auth-form.tsx", import.meta.url), "utf8");
+const dashboard = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+const animeCard = readFileSync(new URL("../app/components/anime-card.tsx", import.meta.url), "utf8");
 
 test("defines the cinema noir foundation tokens", () => {
   for (const [name, value] of [
@@ -50,4 +52,15 @@ test("uses semantic cinema-noir auth presentation classes", () => {
   assert.match(authForm, /className="auth-screen"/);
   assert.match(authForm, /className="auth-panel"/);
   assert.doesNotMatch(authForm, /violet-/);
+});
+
+test("presents the first watching title as a spotlight followed by a queue", () => {
+  assert.match(dashboard, /const \[spotlight, \.\.\.queue\] = watching/);
+  assert.match(dashboard, /<AnimeCard anime=\{spotlight\} index=\{0\} variant="spotlight"/);
+  assert.match(dashboard, /queue\.map\(\(anime, index\) =>[\s\S]*?<AnimeCard anime=\{anime\} index=\{index \+ 1\} variant="queue"/);
+});
+
+test("anime cards expose explicit spotlight and queue variants", () => {
+  assert.match(animeCard, /variant: "spotlight" \| "queue"/);
+  assert.match(animeCard, /anime-card anime-card--\$\{variant\}/);
 });

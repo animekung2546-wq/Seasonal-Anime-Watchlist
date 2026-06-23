@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/session";
 export default async function DashboardPage() {
   const user = await requireUser();
   const watching = listWatching(getDb(), user.id);
+  const [spotlight, ...queue] = watching;
   const now = currentSeason(new Date());
 
   return (
@@ -34,14 +35,19 @@ export default async function DashboardPage() {
           <Link href="/discover">ค้นหาอนิเมะ <span aria-hidden="true">→</span></Link>
         </section>
       ) : (
-        <section aria-labelledby="watching-title">
+        <section className="screening-program" aria-labelledby="watching-title">
           <div className="section-rule">
             <h2 id="watching-title">กำลังดูอยู่</h2>
             <span>{watching.length} TITLES</span>
           </div>
-          <div className="anime-grid">
-            {watching.map((anime, index) => <AnimeCard anime={anime} index={index} key={anime.id} />)}
-          </div>
+          <AnimeCard anime={spotlight} index={0} variant="spotlight" key={spotlight.id} />
+          {queue.length > 0 ? (
+            <div className="screening-queue" aria-label="คิวเรื่องถัดไป">
+              {queue.map((anime, index) => (
+                <AnimeCard anime={anime} index={index + 1} variant="queue" key={anime.id} />
+              ))}
+            </div>
+          ) : null}
         </section>
       )}
     </div>
