@@ -14,6 +14,8 @@ const discover = readFileSync(new URL("../app/(app)/discover/page.tsx", import.m
 const library = readFileSync(new URL("../app/(app)/library/page.tsx", import.meta.url), "utf8");
 const discoverForm = readFileSync(new URL("../app/components/discover-form.tsx", import.meta.url), "utf8");
 const libraryFilters = readFileSync(new URL("../app/components/library-filters.tsx", import.meta.url), "utf8");
+const detail = readFileSync(new URL("../app/(app)/anime/[id]/page.tsx", import.meta.url), "utf8");
+const profile = readFileSync(new URL("../app/(app)/profile/page.tsx", import.meta.url), "utf8");
 
 test("defines the cinema noir foundation tokens", () => {
   for (const [name, value] of [
@@ -86,4 +88,10 @@ test("catalog pages use poster cards and shared control strips", () => {
   assert.match(library, /className="library-poster-card"/);
   assert.match(discoverForm, /className="catalog-form catalog-control-strip"/);
   assert.match(libraryFilters, /className="catalog-form catalog-control-strip library-filter-form"/);
+});
+
+test("detail and profile use cinema noir control surfaces", () => {
+  assert.match(detail, /className="detail-form-grid detail-control-console"/);
+  assert.match(profile, /className="profile-account-grid"/);
+  assert.doesNotMatch(detail, /generateMetadata/);
 });

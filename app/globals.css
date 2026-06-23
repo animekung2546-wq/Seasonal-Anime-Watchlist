@@ -267,8 +267,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .form-hint, .form-feedback { min-height: 1.2rem; margin: 0; color: var(--muted); font-size: .75rem; line-height: 1.5; }
 .form-feedback { color: #a9c3aa; }
 .form-feedback.error { color: var(--focus); }
-.profile-shell { max-width: 58rem; }
-.profile-panel { margin-top: 1px; padding: clamp(1.5rem, 4vw, 3rem); background: var(--surface); }
+.profile-shell { max-width: 72rem; }
+.profile-account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); }
+.profile-panel { min-width: 0; padding: clamp(1.5rem, 4vw, 3rem); background: var(--surface); }
 .profile-panel h2 { margin-top: 0; }
 .profile-form { display: grid; gap: 1rem; }
 .profile-form .field { padding: 0; }
@@ -296,6 +297,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .detail-heading h1 { font-size: clamp(2.2rem, 8vw, 4rem); }
   .detail-stats { grid-template-columns: 1fr; margin-top: 1.5rem; }
   .detail-form-grid { grid-template-columns: 1fr; }
+  .profile-account-grid { grid-template-columns: 1fr; }
   .note-form { grid-column: auto; }
 }
 
