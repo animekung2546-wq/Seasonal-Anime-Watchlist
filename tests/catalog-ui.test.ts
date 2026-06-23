@@ -28,9 +28,10 @@ test("discover form persists supported format and airing status filters", () => 
 test("discover uses an accessible infinite grid with retry and deduplication", () => {
   const page = readFileSync(files.discover, "utf8");
   const grid = readFileSync(files.grid, "utf8");
+  const client = readFileSync(new URL("../lib/discover-client.ts", import.meta.url), "utf8");
   assert.match(page, /<DiscoverGrid/);
   assert.match(grid, /IntersectionObserver/);
-  assert.match(grid, /new Map/);
+  assert.match(client, /new Map/);
   assert.match(grid, /anilistId/);
   assert.match(grid, /aria-live="polite"/);
   assert.match(grid, /ลองโหลดอีกครั้ง/);

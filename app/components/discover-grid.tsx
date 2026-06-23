@@ -1,40 +1,30 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DiscoverPoster, type EnrichedAnime } from "./discover-poster";
+import { initialPagination, paginationFailure, paginationSuccess, validDiscoverPayload, type EnrichedAnime } from "@/lib/discover-client";
+import { DiscoverPoster } from "./discover-poster";
 
 type Props = { firstResults: EnrichedAnime[]; firstHasNextPage: boolean; query: string };
-function validPayload(value: unknown): value is { results: EnrichedAnime[]; hasNextPage: boolean } {
-  if (!value || typeof value !== "object") return false;
-  const body = value as Record<string, unknown>;
-  return typeof body.hasNextPage === "boolean" && Array.isArray(body.results) && body.results.every((item) =>
-    !!item && typeof item === "object" && Number.isSafeInteger((item as EnrichedAnime).anilistId));
-}
-
 export function DiscoverGrid({ firstResults, firstHasNextPage, query }: Props) {
-  const [items, setItems] = useState(firstResults);
-  const [nextPage, setNextPage] = useState(2);
-  const [hasNextPage, setHasNextPage] = useState(firstHasNextPage);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [state, setState] = useState(() => initialPagination(firstResults, firstHasNextPage));
+  const { items, nextPage, hasNextPage, loading, error } = state;
   const busy = useRef(false);
   const abort = useRef<AbortController | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     if (busy.current || !hasNextPage) return;
-    busy.current = true; setLoading(true); setError(false);
+    busy.current = true; setState((current) => ({ ...current, loading: true, error: false }));
     abort.current?.abort();
     const controller = new AbortController(); abort.current = controller;
     try {
       const params = new URLSearchParams(query); params.set("page", String(nextPage));
       const response = await fetch(`/api/discover?${params}`, { signal: controller.signal });
       const body: unknown = await response.json();
-      if (!response.ok || !validPayload(body)) throw new Error("invalid response");
-      setItems((current) => [...new Map([...current, ...body.results].map((item) => [item.anilistId, item])).values()]);
-      setHasNextPage(body.hasNextPage); setNextPage((page) => page + 1);
-    } catch (cause) { if (!(cause instanceof DOMException && cause.name === "AbortError")) setError(true); }
-    finally { if (!controller.signal.aborted) { busy.current = false; setLoading(false); } }
+      if (!response.ok || !validDiscoverPayload(body)) throw new Error("invalid response");
+      setState((current) => paginationSuccess(current, body.results, body.hasNextPage));
+    } catch (cause) { if (!(cause instanceof DOMException && cause.name === "AbortError")) setState(paginationFailure); }
+    finally { if (!controller.signal.aborted) busy.current = false; }
   }, [hasNextPage, nextPage, query]);
 
   useEffect(() => {

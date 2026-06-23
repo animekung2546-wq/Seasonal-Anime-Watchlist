@@ -1,11 +1,8 @@
 import Image from "next/image";
 
 import { AddAnimeButton } from "@/app/components/add-anime-button";
-import type { AnimeSnapshot } from "@/lib/anilist";
 import { allowedCoverUrl } from "@/lib/dashboard";
-import type { OwnedProgress } from "@/lib/library";
-
-export type EnrichedAnime = AnimeSnapshot & { ownerProgress?: OwnedProgress };
+import type { EnrichedAnime } from "@/lib/discover-client";
 
 const statusLabels: Record<string, string> = {
   RELEASING: "กำลังฉาย", FINISHED: "จบแล้ว", NOT_YET_RELEASED: "ยังไม่ฉาย",
