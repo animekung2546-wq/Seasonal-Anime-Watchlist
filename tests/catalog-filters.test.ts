@@ -36,6 +36,26 @@ test("title search ignores season and year", () => {
   );
 });
 
+test("automatic airing mode adapts to browsing versus title search", () => {
+  assert.deepEqual(parseDiscoverQuery({ airingStatus: "DEFAULT" }), {
+    ok: true, value: { search: "", page: 1, airingStatus: "RELEASING" },
+  });
+  assert.deepEqual(parseDiscoverQuery({ search: "Frieren", airingStatus: "DEFAULT" }), {
+    ok: true, value: { search: "Frieren", page: 1 },
+  });
+});
+
+test("automatic title search forwards no status to AniList", async () => {
+  const parsed = parseDiscoverQuery({ search: "Frieren", airingStatus: "DEFAULT" });
+  assert.equal(parsed.ok, true);
+  let variables: Record<string, unknown> | undefined;
+  if (parsed.ok) await loadDiscoverResults(parsed.value, async (input) => {
+    variables = input; return { results: [], hasNextPage: false };
+  });
+  assert.equal(variables?.search, "Frieren");
+  assert.equal("status" in (variables ?? {}), false);
+});
+
 test("season discovery retains optional year and page", () => {
   assert.deepEqual(parseDiscoverQuery({ season: "SPRING", year: "2026", page: "2" }), {
     ok: true,
@@ -189,14 +209,14 @@ test("discover pages separately, coalesces page two, and omits implicit filters 
     if ((value as { page: number }).page === 2) await wait;
     return { results: [anime((value as { page: number }).page)], hasNextPage: true };
   };
-  const page1 = await loadDiscoverResults({ search: "Frieren", page: 1 }, search);
-  const page2a = loadDiscoverResults({ search: "Frieren", page: 2 }, search);
-  const page2b = loadDiscoverResults({ search: "Frieren", page: 2 }, search);
+  const page1 = await loadDiscoverResults({ search: "page-cache-frieren", page: 1 }, search);
+  const page2a = loadDiscoverResults({ search: "page-cache-frieren", page: 2 }, search);
+  const page2b = loadDiscoverResults({ search: "page-cache-frieren", page: 2 }, search);
   release();
   const [second, duplicate] = await Promise.all([page2a, page2b]);
   assert.deepEqual(variables, [
-    { search: "Frieren", page: 1, perPage: 24 },
-    { search: "Frieren", page: 2, perPage: 24 },
+    { search: "page-cache-frieren", page: 1, perPage: 24 },
+    { search: "page-cache-frieren", page: 2, perPage: 24 },
   ]);
   assert.deepEqual(page1, { ok: true, results: [anime(1)], hasNextPage: true });
   assert.deepEqual(second, duplicate);

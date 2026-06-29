@@ -9,6 +9,7 @@ export const mediaFormats = ["TV", "TV_SHORT", "MOVIE", "SPECIAL", "OVA", "ONA",
 export type AnimeFormat = (typeof mediaFormats)[number];
 export const airingStatuses = ["FINISHED", "RELEASING", "NOT_YET_RELEASED", "CANCELLED", "HIATUS"] as const;
 export type AnimeAiringStatus = (typeof airingStatuses)[number];
+export const automaticAiringStatus = "DEFAULT" as const;
 export type RawQuery = Record<string, string | string[] | undefined>;
 
 export const invalidFilterMessage = "ตัวกรองไม่ถูกต้อง กรุณาตรวจสอบฤดูกาลและปี";
@@ -74,7 +75,8 @@ export function parseDiscoverQuery(
     if (year !== undefined && season === undefined) throw new Error(invalidFilterMessage);
     const format = enumValue(single(query.format), mediaFormats);
     const rawAiringStatus = single(query.airingStatus);
-    const airingStatus = enumValue(rawAiringStatus, airingStatuses);
+    const automaticStatus = rawAiringStatus === automaticAiringStatus;
+    const airingStatus = automaticStatus ? undefined : enumValue(rawAiringStatus, airingStatuses);
     return {
       ok: true,
       value: {
@@ -85,7 +87,7 @@ export function parseDiscoverQuery(
         ...(format ? { format } : {}),
         ...(airingStatus
           ? { airingStatus }
-          : search || rawAiringStatus !== undefined
+          : search || (rawAiringStatus !== undefined && !automaticStatus)
             ? {}
             : { airingStatus: "RELEASING" as const }),
       },
@@ -93,6 +95,11 @@ export function parseDiscoverQuery(
   } catch {
     return { ok: false, message: invalidFilterMessage };
   }
+}
+
+export function discoverAiringStatusMode(raw: string | string[] | undefined): "automatic" | "manual" {
+  if (Array.isArray(raw)) return "manual";
+  return raw === undefined || raw === automaticAiringStatus ? "automatic" : "manual";
 }
 
 export function parseLibraryQuery(

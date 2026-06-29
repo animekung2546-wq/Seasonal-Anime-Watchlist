@@ -32,14 +32,17 @@ export function DiscoverForm({
   year,
   format,
   airingStatus,
+  airingStatusMode = "manual",
 }: {
   search: string;
   season?: string;
   year?: number;
   format?: string;
   airingStatus?: string;
+  airingStatusMode?: "automatic" | "manual";
 }) {
   const maximumYear = currentSeason(new Date()).year + 2;
+  const selectedAiringStatus = airingStatusMode === "automatic" ? "DEFAULT" : airingStatus;
   return (
     <form className="catalog-form catalog-control-strip" method="get" action="/discover">
       <div className="field field-search">
@@ -66,7 +69,8 @@ export function DiscoverForm({
       </div>
       <div className="field">
         <label htmlFor="discover-airing-status">สถานะการฉาย</label>
-        <select id="discover-airing-status" name="airingStatus" defaultValue={airingStatus}>
+        <select id="discover-airing-status" name="airingStatus" defaultValue={selectedAiringStatus}>
+          <option value="DEFAULT">ค่าเริ่มต้นอัตโนมัติ</option>
           <option value="">ทั้งหมด</option>
           {airingStatuses.map((value) => <option key={value} value={value}>{airingStatusLabels[value]}</option>)}
         </select>

@@ -22,7 +22,9 @@ test("discover form persists supported format and airing status filters", () => 
     assert.match(source, new RegExp(`\\b${value}\\b`));
   }
   assert.match(source, /defaultValue=\{format\}/);
-  assert.match(source, /defaultValue=\{airingStatus\}/);
+  assert.match(source, /defaultValue=\{selectedAiringStatus\}/);
+  assert.match(source, /<option value="DEFAULT">[^<]+<\/option>/);
+  assert.match(source, /airingStatusMode/);
 });
 
 test("discover uses an accessible infinite grid with retry and deduplication", () => {
